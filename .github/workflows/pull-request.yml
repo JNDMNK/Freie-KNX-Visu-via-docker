@@ -1,0 +1,54 @@
+name: Pull Request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    # Squash merging turns the title into the commit that decides the next version.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Title follows Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|docs|chore|ci|test|refactor)(\([a-z0-9-]+\))?!?: .+'
+          if ! printf '%s' "$TITLE" | grep -Eq "$pattern"; then
+            echo "::error::Expected a title like 'feat: add room view', see CLAUDE.md"
+            exit 1
+          fi
+
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  merge-patch-updates:
+    needs: [title, checks]
+    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Merge, then start the main workflow
+        # For a group this is the largest step in it, so one minor update blocks the merge.
+        if: steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
+          # A merge made with GITHUB_TOKEN does not trigger push workflows.
+          gh workflow run main.yml --repo "$GITHUB_REPOSITORY" --ref main

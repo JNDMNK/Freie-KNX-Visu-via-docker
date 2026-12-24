@@ -1,0 +1,73 @@
+# KNX-Visu
+
+Self-hosted KNX visualisation in one Docker container. Target: Unraid behind Nginx Proxy Manager.
+Setup must work without programming knowledge and without editing configuration files.
+
+## Working rules
+
+- Work milestone by milestone (9 in total). After each one, tests and the Docker build must pass.
+- UI texts are German and live in `frontend/src/locales/de.json`. Panel texts live in the panel
+  templates and scripts. Code, comments and commit messages are English.
+- Bigger dependency updates and new major versions need the owner's approval.
+- Check versions, APIs and licences in the library's own documentation.
+- Never commit real project files, `.knxkeys`, keys or databases.
+
+## Architecture
+
+- `backend/app`: FastAPI, one process. It will own the single bus connection and all live values.
+  - `config.py`: process settings from the environment. User settings belong in the database.
+  - `deps.py`: sessions and access. Every protected route uses one of these dependencies.
+  - `network.py`: who is calling. Forwarded headers count only from trusted proxies.
+  - `middleware.py`: body limit, CSRF check, security headers.
+  - `panel/`: server-rendered pages for old wall panels, separate from React.
+- `frontend/`: React, TypeScript, Vite. Floor plan editor will use SVG.
+- `/data`: database and backups. Nothing else is persistent.
+
+Planned rules that later milestones must keep:
+
+- A device exists once and binds to neutral data points, never to group addresses.
+- Write and status addresses are separate. Never show a sent value as the status.
+- Commands during a lost connection are refused, never queued.
+- Users receive only values from views they were granted, also over WebSocket.
+- `xknxproject` is GPL-2.0-only and must not be imported by the app. It runs as its own program
+  in its own virtual environment and hands over a simple JSON file.
+
+## Commands
+
+```sh
+cd backend
+uv sync
+uv run pytest
+uv run ruff format . && uv run ruff check . && uv run mypy
+
+cd frontend
+npm ci
+npm run lint && npm run build && npm test
+npm run e2e        # needs `npm run build` first, starts its own backend on port 8099
+npm run dev        # expects a backend on port 3004
+
+docker build -t knx-visu:test . && docker/smoke-test.sh knx-visu:test
+```
+
+Backend for development:
+`KNXVISU_DATA_DIR=../data uv run uvicorn --factory app.main:create_app --port 3004 --reload`
+
+## Database
+
+- Models in `models.py`, migrations in `app/migrations/versions`, numbered `0001`, `0002` and so on.
+- `migrate()` runs at start and copies the database to `/data/backups` before every migration.
+- `test_models_match_migrations` fails when a model change has no migration.
+
+## Panel pages
+
+`/panel` must run in Chromium 40: ES5, no flex, grid or CSS variables required, no animation, no service
+worker. `panel-es5.test.ts` checks this. `/panel` is reachable only directly from the local network;
+any request with a forwarding header is refused.
+
+## Versions and releases
+
+- `version.txt` is the only source of the version. Release Please changes it, never edit it by hand.
+- Conventional Commits. Pull requests are squash-merged, so the PR title decides:
+  `fix:` raises 0.0.x, `feat:` raises 0.x.0. Before 1.0.0 a breaking `feat!:` also raises 0.x.0.
+- Version 1.0.0 and every later major version need the owner's approval.
+- Details: `docs/releases.md`.

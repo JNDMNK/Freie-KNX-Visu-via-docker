@@ -1,0 +1,47 @@
+[project]
+name = "knx-visu"
+# The real version lives in /version.txt; this one is never published or shown.
+version = "0"
+description = "Self-hosted KNX visualisation"
+requires-python = "==3.14.*"
+license = "AGPL-3.0-only"
+dependencies = [
+  "alembic>=1.20.1",
+  "argon2-cffi>=25.1.0",
+  "fastapi>=0.168.4",
+  "httpx>=0.29.0",
+  "jinja2>=3.1.6",
+  "sqlalchemy>=2.1.10",
+  "uvicorn>=0.58.0",
+  "websockets>=15",
+]
+
+[dependency-groups]
+dev = [
+  "mypy>=2.5.0",
+  "pip-audit>=2.10.1",
+  "pytest>=9.2.0",
+  "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+files = ["app", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

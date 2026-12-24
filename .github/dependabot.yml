@@ -1,0 +1,86 @@
+# Weekly version updates. Security updates come immediately once they are switched on
+# in the repository settings (see docs/releases.md); they ignore this schedule.
+# Groups: patches are merged automatically when all checks pass, the rest waits for approval.
+# Cooldown: gives broken or hijacked releases a few days to be noticed.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+    groups:
+      patch:
+        update-types:
+          - patch
+      minor-and-major:
+        update-types:
+          - minor
+          - major
+    cooldown:
+      default-days: 4
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+    groups:
+      patch:
+        update-types:
+          - patch
+      minor-and-major:
+        update-types:
+          - minor
+          - major
+    cooldown:
+      default-days: 4
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /.github/tools
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: fix
+      include: scope
+    groups:
+      patch:
+        update-types:
+          - patch
+      minor-and-major:
+        update-types:
+          - minor
+          - major
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      patch:
+        update-types:
+          - patch
+      minor-and-major:
+        update-types:
+          - minor
+          - major

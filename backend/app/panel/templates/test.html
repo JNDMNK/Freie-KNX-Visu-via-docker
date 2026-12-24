@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>KNX-Visu Panel-Test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/panel/static/test.css?v={{ version }}">
+</head>
+<body data-run="{{ run_id }}" data-version="{{ version }}">
+<div id="edge-top" class="edge">oberer Rand</div>
+<h1>Panel-Test</h1>
+<p id="summary" class="summary">Test l&auml;uft &hellip;</p>
+<noscript><p class="summary bad">FEHLER: JavaScript ist abgeschaltet.</p></noscript>
+<div id="touch" class="touch">Bitte hier tippen</div>
+<table>
+<tbody id="results"></tbody>
+</table>
+<h2>Bilder</h2>
+<p>Alle drei Felder m&uuml;ssen einen Kreis zeigen.</p>
+<div class="images">
+<div class="image"><img id="img-png" src="/panel/static/test.png?r={{ run_id }}" width="96" height="96" alt="PNG fehlt"><br>PNG</div>
+<div class="image"><img id="img-jpg" src="/panel/static/test.jpg?r={{ run_id }}" width="96" height="96" alt="JPG fehlt"><br>JPG</div>
+<div class="image"><img id="img-svg" src="/panel/static/test.svg?r={{ run_id }}" width="96" height="96" alt="SVG fehlt"><br>SVG</div>
+</div>
+<p class="agent" id="agent"></p>
+<p>KNX-Visu {{ version }}. Das Ergebnis erscheint automatisch im Admin-Bereich unter &bdquo;Panel-Tests&ldquo;.</p>
+<div id="edge-bottom" class="edge">unterer Rand</div>
+<script src="/panel/static/test.js?v={{ version }}"></script>
+</body>
+</html>

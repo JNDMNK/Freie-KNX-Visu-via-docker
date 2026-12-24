@@ -1,0 +1,13 @@
+services:
+  knx-visu:
+    image: ghcr.io/jndmnk/freie-knx-visu-via-docker:latest
+    container_name: knx-visu
+    restart: unless-stopped
+    ports:
+      - "3004:3004"
+    environment:
+      PUID: "99" # Unraid: nobody
+      PGID: "100" # Unraid: users
+      TZ: Europe/Berlin
+    volumes:
+      - ./data:/data

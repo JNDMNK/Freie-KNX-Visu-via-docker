@@ -1,0 +1,62 @@
+{
+  "app": {
+    "loading": "Wird geladen …",
+    "source": "Quellcode (AGPL 3)",
+    "retry": "Erneut versuchen"
+  },
+  "setup": {
+    "title": "Willkommen",
+    "intro": "Lege zuerst dein Admin-Konto für KNX-Visu an. Damit verwaltest du später Geräte, Räume und Benutzer.",
+    "submit": "Konto anlegen"
+  },
+  "login": {
+    "title": "Anmelden",
+    "submit": "Anmelden"
+  },
+  "field": {
+    "username": "Benutzername",
+    "password": "Passwort",
+    "passwordRepeat": "Passwort wiederholen",
+    "passwordHint": "Mindestens {{count}} Zeichen. Ein kurzer Satz ist gut zu merken."
+  },
+  "home": {
+    "greeting": "Hallo {{name}}",
+    "logout": "Abmelden",
+    "noRights": "Für dich ist noch keine Ansicht freigegeben. Bitte wende dich an den Admin."
+  },
+  "update": {
+    "title": "Version",
+    "current": "Installiert: {{version}}",
+    "available": "Version {{version}} ist verfügbar",
+    "upToDate": "Du nutzt die neueste Version.",
+    "never": "Noch nicht geprüft.",
+    "checkedAt": "Zuletzt geprüft: {{date}}",
+    "failed": "Die letzte Prüfung hat GitHub nicht erreicht.",
+    "scanOff": "Die wöchentliche Sicherheitsprüfung ist auf GitHub abgeschaltet. Du kannst sie dort unter Actions wieder einschalten.",
+    "changes": "Änderungen ansehen",
+    "how": "Das Update startest du in Unraid.",
+    "checkNow": "Jetzt prüfen",
+    "weekly": "Wöchentlich nach Updates suchen"
+  },
+  "panelTest": {
+    "title": "Panel-Tests",
+    "intro": "Öffne diese Adresse auf dem Gira G1. Das Ergebnis erscheint hier von selbst.",
+    "empty": "Noch kein Panel hat die Testseite geöffnet.",
+    "seen": "{{ip}}, zuletzt gemeldet {{date}}",
+    "refresh": "Aktualisieren",
+    "agent": "Browser-Kennung"
+  },
+  "error": {
+    "invalid_credentials": "Benutzername oder Passwort ist falsch.",
+    "too_many_attempts": "Zu viele Versuche. Bitte warte {{minutes}} Minuten.",
+    "local_network_only": "Das geht nur direkt im Heimnetz. Öffne die App über die lokale IP-Adresse des Servers.",
+    "already_set_up": "Das Admin-Konto gibt es schon. Bitte lade die Seite neu und melde dich an.",
+    "not_authenticated": "Deine Sitzung ist abgelaufen. Bitte melde dich neu an.",
+    "wrong_origin": "Die Adresse im Browser passt nicht zum Server. Prüfe die Host-Einstellung im Reverse Proxy.",
+    "password_mismatch": "Die Passwörter stimmen nicht überein.",
+    "password_short": "Das Passwort braucht mindestens {{count}} Zeichen.",
+    "username_missing": "Bitte gib einen Benutzernamen ein.",
+    "network": "Der Server ist nicht erreichbar.",
+    "unknown": "Das hat nicht geklappt. Bitte versuche es erneut."
+  }
+}

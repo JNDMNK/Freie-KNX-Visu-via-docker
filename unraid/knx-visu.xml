@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>knx-visu</Name>
+  <Repository>ghcr.io/jndmnk/freie-knx-visu-via-docker:edge</Repository>
+  <Registry>https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/pkgs/container/freie-knx-visu-via-docker</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues</Support>
+  <Project>https://github.com/JNDMNK/Freie-KNX-Visu-via-docker</Project>
+  <Overview>Freie, selbst gehostete Visualisierung für KNX. Nach dem Start die WebUI öffnen und das Admin-Konto anlegen. Die Einrichtung läuft komplett im Browser.</Overview>
+  <Category>HomeAutomation: Status:Beta</Category>
+  <WebUI>http://[IP]:[PORT:3004]/</WebUI>
+  <TemplateURL/>
+  <Icon>https://raw.githubusercontent.com/JNDMNK/Freie-KNX-Visu-via-docker/main/unraid/icon.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <Config Name="Port" Target="3004" Default="3004" Mode="tcp" Description="Port der Weboberfläche. Nur den linken Wert ändern, falls 3004 schon belegt ist." Type="Port" Display="always" Required="true" Mask="false">3004</Config>
+  <Config Name="Daten" Target="/data" Default="/mnt/user/appdata/knx-visu" Mode="rw" Description="Datenbank und Sicherungen" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/knx-visu</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer, dem die Daten gehören (99 = nobody)" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppe, der die Daten gehören (100 = users)" Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+  <Config Name="Trusted Proxy" Target="KNXVISU_TRUSTED_PROXIES" Default="" Mode="" Description="IP-Adresse des Nginx Proxy Managers. Leer lassen, solange kein Zugriff über eine Domain nötig ist." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>
