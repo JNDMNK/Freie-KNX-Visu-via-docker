@@ -6,9 +6,7 @@ const tile = (page: Page, name: string) =>
 
 test('sets up rooms from suggestions and operates them', async ({ page, browser }) => {
   await signIn(page, 'verwaltung/simulator');
-  const simulator = page.getByLabel('Simulator einschalten');
-  await expect(simulator).toBeVisible();
-  if (!(await simulator.isChecked())) await simulator.click();
+  await expect(page.getByLabel('Simulator einschalten')).toBeChecked(); // by live.spec.ts
   await expect(page.getByRole('status')).toContainText('Verbunden');
 
   await page.getByRole('link', { name: 'Räume und Geräte' }).click();
