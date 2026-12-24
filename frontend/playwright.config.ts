@@ -26,6 +26,12 @@ export default defineConfig({
   projects: [
     { name: 'setup', testMatch: 'setup.spec.ts', use: devices['Desktop Chrome'] },
     {
+      name: 'live',
+      testMatch: 'live.spec.ts',
+      dependencies: ['setup'],
+      use: devices['Desktop Chrome'],
+    },
+    {
       name: 'panel-g1',
       testMatch: 'panel.spec.ts',
       dependencies: ['setup'],

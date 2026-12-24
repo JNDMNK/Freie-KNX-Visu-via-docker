@@ -213,3 +213,68 @@ footer {
   color: var(--quiet);
   font-size: 0.85rem;
 }
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.actions input:not([type="checkbox"]) {
+  width: 6.5rem;
+}
+
+.connection::before {
+  content: "✓ ";
+}
+
+.connection.connecting::before {
+  content: "… ";
+}
+
+.connection.disconnected::before {
+  content: "⚠ ";
+}
+
+.connection.disconnected {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.datapoints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.datapoints li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  min-height: 64px;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.reading {
+  font-variant-numeric: tabular-nums;
+}
+
+.uncertain {
+  color: var(--quiet);
+  font-style: italic;
+}

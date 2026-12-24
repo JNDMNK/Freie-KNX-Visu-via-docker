@@ -3,8 +3,8 @@
 Freie, selbst gehostete Visualisierung für KNX. Sie läuft als einzelner Docker-Container, zum Beispiel
 auf Unraid, und wird komplett im Browser eingerichtet.
 
-> **Stand:** Im Aufbau. Fertig sind Anmeldung, Update-Hinweis und die Testseite für den Gira G1.
-> KNX lässt sich noch nicht steuern.
+> **Stand:** Im Aufbau. Fertig sind Anmeldung, Update-Hinweis, die Testseite für den Gira G1 und
+> ein Simulator mit Live-Status. KNX lässt sich noch nicht steuern.
 
 ## Starten
 
@@ -46,6 +46,7 @@ Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
 
 - [Gira G1 testen](docs/gira-g1.md)
 - [Passwort vergessen und Datensicherung](docs/betrieb.md)
+- [Weitere Systeme anbinden](docs/treiber.md)
 - [Versionen, Updates und GitHub-Einstellungen](docs/releases.md)
 - [Lizenzen](docs/lizenzen.md)
 

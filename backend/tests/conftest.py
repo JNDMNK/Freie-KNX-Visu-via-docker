@@ -37,10 +37,12 @@ def app(settings: Settings) -> FastAPI:
 @pytest.fixture
 def make_client(app: FastAPI) -> Iterator[MakeClient]:
     """Clients with their own address and cookies on one running app."""
-    with TestClient(app):
+    with TestClient(app) as running:
 
         def make(ip: str = "192.168.1.20", csrf: bool = True) -> TestClient:
             client = TestClient(app, base_url="http://192.168.1.10:3004", client=(ip, 50000))
+            # One event loop for all, as in the real server: live connections share the hub.
+            client.portal = running.portal
             if csrf:
                 client.headers["X-KNX-Visu"] = "1"
             return client

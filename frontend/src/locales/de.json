@@ -46,6 +46,62 @@
     "refresh": "Aktualisieren",
     "agent": "Browser-Kennung"
   },
+  "simulator": {
+    "title": "Simulator",
+    "intro": "Ein Beispielhaus ohne KNX-Hardware zum Ausprobieren. Werte ändern sich live in jedem offenen Browser.",
+    "enable": "Simulator einschalten",
+    "interrupt": "Verbindung unterbrechen",
+    "restore": "Verbindung wiederherstellen",
+    "wallSwitch": "Küchenlicht am Wandtaster schalten"
+  },
+  "live": {
+    "offline": "Der Server ist nicht erreichbar. Die App verbindet sich von selbst neu.",
+    "unknown": "Status unbekannt",
+    "stale": "Veraltet, zuletzt {{value}}",
+    "driver": {
+      "connecting": "{{name}}: Verbindung wird aufgebaut",
+      "connected": "{{name}}: Verbunden",
+      "disconnected": "{{name}}: Verbindung unterbrochen",
+      "unknown": "{{name}}: Verbindung unbekannt"
+    }
+  },
+  "value": {
+    "switch": {
+      "true": "Ein",
+      "false": "Aus"
+    },
+    "up_down": {
+      "true": "Ab",
+      "false": "Auf"
+    },
+    "open_closed": {
+      "true": "Offen",
+      "false": "Geschlossen"
+    },
+    "trigger": {
+      "true": "Ausgelöst"
+    }
+  },
+  "command": {
+    "send": "Senden",
+    "sending": "Wird gesendet …",
+    "sent": "Befehl gesendet",
+    "switch": {
+      "true": "Ein",
+      "false": "Aus"
+    },
+    "up_down": {
+      "true": "Ab",
+      "false": "Auf"
+    },
+    "open_closed": {
+      "true": "Öffnen",
+      "false": "Schließen"
+    },
+    "trigger": {
+      "true": "Auslösen"
+    }
+  },
   "error": {
     "invalid_credentials": "Benutzername oder Passwort ist falsch.",
     "too_many_attempts": "Zu viele Versuche. Bitte warte {{minutes}} Minuten.",
@@ -56,6 +112,14 @@
     "password_mismatch": "Die Passwörter stimmen nicht überein.",
     "password_short": "Das Passwort braucht mindestens {{count}} Zeichen.",
     "username_missing": "Bitte gib einen Benutzernamen ein.",
+    "not_connected": "Nicht gesendet: Die Verbindung ist unterbrochen.",
+    "offline": "Nicht gesendet: Der Server ist nicht erreichbar.",
+    "no_answer": "Keine Rückmeldung vom Server. Ob der Befehl ankam, ist unklar.",
+    "write_failed": "Der Befehl konnte nicht gesendet werden.",
+    "not_allowed": "Dafür fehlt dir die Freigabe.",
+    "not_writable": "Dieser Wert lässt sich nicht ändern.",
+    "invalid_value": "Dieser Wert ist nicht erlaubt.",
+    "simulator_off": "Der Simulator ist ausgeschaltet.",
     "network": "Der Server ist nicht erreichbar.",
     "unknown": "Das hat nicht geklappt. Bitte versuche es erneut."
   }

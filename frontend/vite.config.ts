@@ -5,7 +5,9 @@ const backend = 'http://127.0.0.1:3004';
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { '/api': backend, '/panel': { target: backend, ws: true } } },
+  server: {
+    proxy: { '/api': { target: backend, ws: true }, '/panel': { target: backend, ws: true } },
+  },
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',

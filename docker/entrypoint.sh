@@ -13,7 +13,7 @@ elif [ "$#" -eq 0 ]; then
     set -- uvicorn --factory app.main:create_app \
         --host 0.0.0.0 --port "$PORT" \
         --no-proxy-headers --no-server-header --no-access-log \
-        --timeout-graceful-shutdown 8
+        --ws-max-size 65536 --timeout-graceful-shutdown 8
 fi
 
 if [ "$(id -u)" -eq 0 ]; then

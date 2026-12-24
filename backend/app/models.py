@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, TypeDecorator
+from sqlalchemy import JSON, DateTime, ForeignKey, String, TypeDecorator, UniqueConstraint
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -76,3 +76,37 @@ class PanelTestResult(Base):
     results: Mapped[dict[str, Any]]
     started_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class DriverInstance(Base):
+    """One configured connection to a building system."""
+
+    __tablename__ = "driver_instance"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    type: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(100))
+    enabled: Mapped[bool]
+    config: Mapped[dict[str, Any]]
+
+    datapoints: Mapped[list[Datapoint]] = relationship(
+        back_populates="driver", cascade="all, delete-orphan", order_by="Datapoint.id"
+    )
+
+
+class Datapoint(Base):
+    """A neutral value of a driver. Devices refer to its id, never to the address."""
+
+    __tablename__ = "datapoint"
+    __table_args__ = (UniqueConstraint("driver_id", "address"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("driver_instance.id", ondelete="CASCADE"))
+    address: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(200))
+    value_type: Mapped[str] = mapped_column(String(16))
+    unit: Mapped[str | None] = mapped_column(String(16))
+    readable: Mapped[bool]
+    writable: Mapped[bool]
+
+    driver: Mapped[DriverInstance] = relationship(back_populates="datapoints")
