@@ -50,7 +50,7 @@ Beim erneuten Import gilt:
 
 - Neue Adressen kommen dazu, gelöscht wird nichts.
 - Namen und Typen ändern sich nur, wenn sie sich seit dem letzten Import im Projekt geändert haben.
-- Adressen, die im Projekt fehlen, bleiben erhalten und sind markiert.
+- Adressen, die im Projekt fehlen, bleiben erhalten und sind markiert. Geräte, die sie nutzen, nennt die App.
 - Einen Datenpunkt, den du in der App gelöscht hast, legt der Import nicht wieder an.
 
 Die hochgeladene Datei und das Passwort werden nicht gespeichert.

@@ -9,6 +9,8 @@ from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session as DbSession
 
 from ..deps import DbDep, HubDep, get_admin
 from ..driver_setup import find_driver
@@ -22,7 +24,7 @@ from ..knx_import import (
     space_paths,
 )
 from ..knx_project import ImportFailed, Project, ProjectAddress, read_project
-from ..models import Datapoint
+from ..models import Datapoint, Device, DeviceBinding
 from .knx import knx_instance, publish
 
 router = APIRouter(prefix="/admin/knx/import", dependencies=[Depends(get_admin)])
@@ -57,6 +59,7 @@ class ImportPreview(BaseModel):
     new: list[AddressOut]
     changed: list[ChangeOut]
     missing: list[AddressOut]
+    affected: list[str]  # devices that use a missing address
     open: list[AddressOut]
     spaces: list[str]
     new_spaces: list[str]
@@ -68,6 +71,7 @@ class ImportStatus(BaseModel):
     file_name: str | None
     imported_at: datetime | None
     missing: list[AddressOut]
+    affected: list[str]  # devices that use a missing address
     open: list[AddressOut]
 
 
@@ -86,7 +90,13 @@ def _points(items: list[Datapoint]) -> list[AddressOut]:
     ]
 
 
-def _preview(pending: PendingImport, plan: Plan) -> ImportPreview:
+def _affected(db: DbSession, missing: list[Datapoint]) -> list[str]:
+    ids = [point.id for point in missing]
+    devices = select(Device).where(Device.bindings.any(DeviceBinding.datapoint_id.in_(ids)))
+    return [device.name for device in db.scalars(devices.order_by(Device.name))]
+
+
+def _preview(pending: PendingImport, plan: Plan, affected: list[str]) -> ImportPreview:
     return ImportPreview(
         token=pending.token,
         project_name=pending.project.name or pending.file_name,
@@ -94,6 +104,7 @@ def _preview(pending: PendingImport, plan: Plan) -> ImportPreview:
         new=_addresses(plan.new),
         changed=[ChangeOut.model_validate(vars(change)) for change in plan.changed],
         missing=_points(plan.missing),
+        affected=affected,
         open=_addresses(plan.open),
         spaces=list(space_paths(pending.project)),
         new_spaces=plan.new_spaces,
@@ -107,12 +118,14 @@ def read_status(db: DbDep) -> ImportStatus:
     instance = find_driver(db, "knx")
     record = last_import(db, instance) if instance else None
     if instance is None or record is None:
-        return ImportStatus(file_name=None, imported_at=None, missing=[], open=[])
+        return ImportStatus(file_name=None, imported_at=None, missing=[], affected=[], open=[])
     project = project_of(record)
+    missing = missing_datapoints(instance, project)
     return ImportStatus(
         file_name=record.file_name,
         imported_at=record.imported_at,
-        missing=_points(missing_datapoints(instance, project)),
+        missing=_points(missing),
+        affected=_affected(db, missing),
         open=_addresses(open_addresses(instance, project)),
     )
 
@@ -134,7 +147,7 @@ async def upload(request: Request, db: DbDep, file_name: str = "") -> ImportPrev
         pending = PendingImport(secrets.token_urlsafe(16), file_name.strip()[:200], project)
         async with request.app.state.driver_lock:
             plan = import_project(db, knx_instance(db), project, pending.file_name)
-            preview = _preview(pending, plan)
+            preview = _preview(pending, plan, _affected(db, plan.missing))
             db.rollback()
         request.app.state.pending_import = pending
         return preview

@@ -22,7 +22,33 @@
   "home": {
     "greeting": "Hallo {{name}}",
     "logout": "Abmelden",
-    "noRights": "Für dich ist noch keine Ansicht freigegeben. Bitte wende dich an den Admin."
+    "noRights": "Für dich ist noch keine Ansicht freigegeben. Bitte wende dich an den Admin.",
+    "title": "Räume",
+    "admin": "Verwaltung",
+    "favorites": "Favoriten",
+    "rooms": "Räume",
+    "otherRooms": "Weitere",
+    "noRoom": "Ohne Raum",
+    "back": "Alle Räume",
+    "empty": "Noch keine Geräte angelegt.",
+    "setUp": "Räume und Geräte einrichten",
+    "emptyRoom": "In diesem Raum gibt es noch keine Geräte.",
+    "lights_one": "{{count}} Licht an",
+    "lights_other": "{{count}} Lichter an",
+    "windows_one": "{{count}} Fenster offen",
+    "windows_other": "{{count}} Fenster offen",
+    "alarms_one": "{{count}} Alarm",
+    "alarms_other": "{{count}} Alarme",
+    "uncertain_one": "{{count}} Gerät ohne sicheren Status",
+    "uncertain_other": "{{count}} Geräte ohne sicheren Status",
+    "devices_one": "{{count}} Gerät",
+    "devices_other": "{{count}} Geräte",
+    "devices_zero": "Keine Geräte",
+    "lightsTitle": "Lichter an",
+    "windowsTitle": "Offene Fenster",
+    "alarmsTitle": "Alarme",
+    "temperaturesTitle": "Temperaturen",
+    "uncertainTitle": "Ohne sicheren Status"
   },
   "update": {
     "title": "Version",
@@ -105,6 +131,7 @@
   "tabs": {
     "label": "Bereiche",
     "knx": "KNX",
+    "raeume": "Räume und Geräte",
     "simulator": "Simulator",
     "system": "System"
   },
@@ -208,6 +235,8 @@
     "new": "Neue Datenpunkte",
     "changed": "Im Projekt geändert",
     "missing": "Nicht mehr im Projekt, bleiben erhalten",
+    "affected": "Geräte mit fehlenden Adressen",
+    "affectedHint": "Diese Geräte nutzen Adressen, die es im Projekt nicht mehr gibt. Bitte prüfe sie unter „Räume und Geräte“.",
     "open": "Ohne nutzbaren Datenpunkttyp",
     "spaces": "Gebäudestruktur",
     "missingSpaces": "Räume, die im Projekt fehlen, bleiben erhalten",
@@ -216,7 +245,118 @@
     "cancel": "Abbrechen"
   },
   "common": {
-    "more": "und {{count}} weitere"
+    "more": "und {{count}} weitere",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "delete": "Löschen"
+  },
+  "category": {
+    "light": "Licht",
+    "shading": "Beschattung",
+    "climate": "Klima",
+    "security": "Sicherheit",
+    "other": "Sonstiges"
+  },
+  "kind": {
+    "light": "Licht",
+    "switch": "Schalter oder Steckdose",
+    "blind": "Jalousie oder Rollladen",
+    "temperature": "Temperatur",
+    "setpoint": "Solltemperatur",
+    "humidity": "Feuchte",
+    "wind": "Wind",
+    "illuminance": "Helligkeit",
+    "window": "Fenster oder Tür",
+    "presence": "Präsenz",
+    "alarm": "Alarm",
+    "meter": "Zähler",
+    "value": "Freie Anzeige"
+  },
+  "slot": {
+    "switch": "Schalten",
+    "switch_status": "Status Schalten",
+    "brightness": "Helligkeit",
+    "brightness_status": "Status Helligkeit",
+    "move": "Auf/Ab",
+    "stop": "Stopp",
+    "position": "Position",
+    "position_status": "Status Position",
+    "slat": "Lamelle",
+    "slat_status": "Status Lamelle",
+    "value": "Wert"
+  },
+  "device": {
+    "noStatus": "Keine Statusadresse",
+    "blindOpen": "Offen",
+    "blindClosed": "Geschlossen",
+    "blindPart": "{{value}} % geschlossen",
+    "window": {
+      "true": "Offen",
+      "false": "Geschlossen"
+    },
+    "presence": {
+      "true": "Anwesend",
+      "false": "Niemand da"
+    },
+    "alarm": {
+      "true": "Alarm",
+      "false": "Kein Alarm"
+    },
+    "pending": "Wird ausgeführt …",
+    "silent": "Keine Rückmeldung vom Gerät",
+    "toggle": "{{name}} schalten",
+    "confirm": "Soll der Befehl wirklich ausgeführt werden?",
+    "yes": "Ja, ausführen",
+    "stop": "Stopp",
+    "brightness": "Helligkeit",
+    "position": "Position",
+    "slat": "Lamelle"
+  },
+  "rooms": {
+    "title": "Räume",
+    "intro": "Gebäude und Etagen gliedern die Räume. Beim ETS-Import entstehen sie von selbst.",
+    "add": "Raum anlegen",
+    "name": "Name",
+    "kind": "Art",
+    "kinds": {
+      "building": "Gebäude",
+      "floor": "Etage",
+      "room": "Raum",
+      "other": "Anderer Bereich"
+    },
+    "parent": "Gehört zu",
+    "top": "Oberste Ebene",
+    "hidden": "Mit allen Geräten ausblenden",
+    "isHidden": "ausgeblendet",
+    "up": "{{name}} nach oben",
+    "down": "{{name}} nach unten"
+  },
+  "devices": {
+    "title": "Geräte",
+    "add": "Gerät anlegen",
+    "name": "Name",
+    "kind": "Art",
+    "room": "Raum",
+    "search": "Name oder Gruppenadresse suchen",
+    "choose": "Bitte einen Datenpunkt aus der Liste wählen oder das Feld leeren.",
+    "favorite": "Als Favorit auf der Startseite zeigen",
+    "hidden": "Ausblenden",
+    "confirm": "Vor jedem Befehl nachfragen",
+    "inverted": "Meldung umkehren (0 bedeutet offen oder aktiv)",
+    "filter": "Geräte anzeigen aus",
+    "all": "Allen Räumen",
+    "empty": "Hier gibt es noch keine Geräte."
+  },
+  "suggestions": {
+    "title": "Gerätevorschläge",
+    "intro": "Die App fasst passende Datenpunkte zu Geräten zusammen, nach den Funktionen in der ETS und nach den Namen. Prüfe die Vorschläge, bevor du sie übernimmst.",
+    "load": "Vorschläge suchen",
+    "none": "Keine weiteren Vorschläge. Alle passenden Datenpunkte sind schon verwendet.",
+    "all": "Alle auswählen",
+    "take": "{{name}} übernehmen",
+    "apply_one": "{{count}} Gerät anlegen",
+    "apply_other": "{{count}} Geräte anlegen"
   },
   "error": {
     "invalid_credentials": "Benutzername oder Passwort ist falsch.",
@@ -261,6 +401,10 @@
     "project_too_large": "Das Projekt ist zu groß. Exportiere stattdessen nur die Gruppenadressen als XML.",
     "import_expired": "Diese Vorschau gilt nicht mehr. Bitte lade die Datei noch einmal hoch.",
     "body_too_large": "Die Datei ist zu groß.",
+    "datapoint_in_use": "Ein Gerät verwendet diesen Datenpunkt. Ändere oder lösche zuerst das Gerät.",
+    "device_invalid": "Diese Zuordnung passt nicht. Wähle mindestens einen passenden Datenpunkt.",
+    "space_invalid": "Diesen übergeordneten Raum gibt es nicht, oder er liegt im Raum selbst.",
+    "space_not_empty": "Verschiebe oder lösche zuerst die Räume darin.",
     "network": "Der Server ist nicht erreichbar.",
     "unknown": "Das hat nicht geklappt. Bitte versuche es erneut."
   }

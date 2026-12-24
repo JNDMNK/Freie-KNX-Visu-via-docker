@@ -103,6 +103,8 @@ export interface ImportPreview {
   changed: { subject: string; field: 'name' | 'dpt'; old: string; new: string }[];
   /** In the app, but no longer in the project. */
   missing: ImportAddress[];
+  /** Devices that use a missing address. */
+  affected: string[];
   /** Without a data type the app can use. */
   open: ImportAddress[];
   spaces: string[];
@@ -115,8 +117,61 @@ export interface ImportStatus {
   file_name: string | null;
   imported_at: string | null;
   missing: ImportAddress[];
+  /** Devices that use a missing address. */
+  affected: string[];
   open: ImportAddress[];
 }
+
+export interface Space {
+  id: number;
+  parent_id: number | null;
+  kind: string;
+  name: string;
+  hidden: boolean;
+}
+
+export type SpaceInput = Omit<Space, 'id'>;
+
+export interface Device {
+  id: number;
+  kind: string;
+  category: string;
+  name: string;
+  space_id: number | null;
+  favorite: boolean;
+  hidden: boolean;
+  /** Ask before every command. */
+  confirm: boolean;
+  inverted: boolean;
+  /** Datapoint ids by purpose, for example `switch` and `switch_status`. */
+  slots: Record<string, number>;
+}
+
+export type DeviceInput = Omit<Device, 'id' | 'category'> & { source_id?: string | null };
+
+export interface Home {
+  spaces: Space[];
+  devices: Device[];
+}
+
+export interface DeviceSetup extends Home {
+  kinds: Record<
+    string,
+    { category: string; slots: Record<string, { types: string[]; command: boolean }> }
+  >;
+  datapoints: {
+    id: number;
+    name: string;
+    address: string;
+    value_type: string;
+    readable: boolean;
+    writable: boolean;
+  }[];
+}
+
+export type Suggestion = Pick<Device, 'kind' | 'name' | 'space_id' | 'slots'> & {
+  source_id: string | null;
+};
 
 export class ApiError extends Error {
   constructor(
@@ -174,6 +229,19 @@ export const api = {
     request<{ enabled: boolean }>('PUT', '/admin/simulator', { enabled }),
   simulatorAction: (action: SimulatorAction) =>
     request<void>('POST', '/admin/simulator/action', { action }),
+  home: () => request<Home>('GET', '/home'),
+  deviceSetup: () => request<DeviceSetup>('GET', '/admin/rooms'),
+  addSpace: (input: SpaceInput) => request<Space>('POST', '/admin/spaces', input),
+  changeSpace: (id: number, input: SpaceInput) =>
+    request<Space>('PUT', `/admin/spaces/${id}`, input),
+  deleteSpace: (id: number) => request<void>('DELETE', `/admin/spaces/${id}`),
+  orderSpaces: (ids: number[]) => request<void>('PUT', '/admin/spaces/order', { ids }),
+  suggestions: () => request<Suggestion[]>('GET', '/admin/suggestions'),
+  addDevices: (inputs: DeviceInput[]) => request<Device[]>('POST', '/admin/devices', inputs),
+  changeDevice: (id: number, input: DeviceInput) =>
+    request<Device>('PUT', `/admin/devices/${id}`, input),
+  deleteDevice: (id: number) => request<void>('DELETE', `/admin/devices/${id}`),
+  orderDevices: (ids: number[]) => request<void>('PUT', '/admin/devices/order', { ids }),
   knx: () => request<KnxStatus>('GET', '/admin/knx'),
   saveKnx: (input: KnxInput) => request<KnxStatus>('PUT', '/admin/knx', input),
   disconnectKnx: () => request<KnxStatus>('DELETE', '/admin/knx'),

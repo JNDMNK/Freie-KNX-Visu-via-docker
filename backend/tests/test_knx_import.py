@@ -91,6 +91,9 @@ def test_importing_again_keeps_the_own_work(admin: TestClient, tmp_path: Path) -
     typed = {"name": "Ohne Typ", "address": "3/1/2", "dpt": "5.001"}
     admin.post(POINTS, json={**typed, "readable": True, "writable": False})
 
+    device = {"kind": "temperature", "name": "Thermometer", "slots": {"value": temperature["id"]}}
+    assert admin.post("/api/admin/devices", json=[device]).status_code == 201
+
     same = upload(admin, sample(tmp_path))
     assert (same["new"], same["changed"], same["missing"]) == ([], [], [])
 
@@ -100,9 +103,11 @@ def test_importing_again_keeps_the_own_work(admin: TestClient, tmp_path: Path) -
     ]
     assert names(preview["new"]) == ["Flur Licht"]
     assert names(preview["missing"]) == ["Temperatur"]
+    assert preview["affected"] == ["Thermometer"]
     assert names(preview["open"]) == ["Szene"]
     result = apply(admin, preview)
     assert names(result["missing"]) == ["Temperatur"]
+    assert result["affected"] == ["Thermometer"]
     after = {point["id"]: point["name"] for point in admin.get(POINTS).json()}
     assert after[light["id"]] == "Küche Licht neu"
     assert after[status["id"]] == "Mein Name"

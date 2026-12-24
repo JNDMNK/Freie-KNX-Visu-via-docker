@@ -36,9 +36,15 @@ export default defineConfig({
       use: devices['Desktop Chrome'],
     },
     {
+      name: 'home',
+      testMatch: 'home.spec.ts',
+      dependencies: ['live'],
+      use: devices['Desktop Chrome'],
+    },
+    {
       name: 'knx',
       testMatch: 'knx.spec.ts',
-      dependencies: ['live'],
+      dependencies: ['home'],
       use: devices['Desktop Chrome'],
     },
     {

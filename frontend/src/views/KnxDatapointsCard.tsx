@@ -220,7 +220,7 @@ export function KnxDatapointsCard({ version }: { version: number }) {
             <li key={point.id}>
               <div className="grow">
                 <span id={`point-${point.id}`}>{point.name}</span>
-                <button type="button" className="quiet" onClick={() => edit(point)}>
+                <button type="button" className="quiet address" onClick={() => edit(point)}>
                   {point.address} · {point.dpt}
                 </button>
                 {missing.includes(point.address) && (
