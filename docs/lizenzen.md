@@ -1,0 +1,21 @@
+# Lizenzen
+
+KNX-Visu steht unter der [GNU AGPL 3.0](../LICENSE). Wer eine veränderte Version weitergibt oder anderen
+über das Netz anbietet, muss deren Quellcode offenlegen. Der Link „Quellcode“ in der App erfüllt das für
+die unveränderte Version. Diese Seite ist keine Rechtsberatung.
+
+## Direkt verwendete Pakete
+
+| Paket | Lizenz |
+| --- | --- |
+| FastAPI, SQLAlchemy, Alembic, argon2-cffi | MIT |
+| Uvicorn, HTTPX, Jinja, websockets | BSD-3-Clause |
+| React, i18next, react-i18next | MIT |
+| Schrift Inter | OFL-1.1 |
+
+## Projektimport
+
+`xknxproject` steht unter GPL-2.0-only und darf nicht mit AGPL-3.0-Code zu einem Programm verbunden
+werden. Der Projektimport wird deshalb ein eigenständiges Programm unter GPL-2.0-only, mit eigener
+Python-Umgebung. Die App startet es und liest danach eine einfache JSON-Datei. Beide Programme liegen nur
+nebeneinander im selben Image.

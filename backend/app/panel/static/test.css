@@ -1,0 +1,18 @@
+/* Only CSS that Chromium 40 knows: no grid, no variables, no flex dependency. */
+html, body { margin: 0; padding: 0; background: #ffffff; color: #1b1f24; }
+body { font-family: Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.4; padding: 0 16px; }
+h1 { font-size: 26px; margin: 12px 0 4px; }
+h2 { font-size: 20px; margin: 20px 0 4px; }
+p { margin: 4px 0 12px; }
+.edge { margin: 0 -16px; padding: 4px 0; background: #1b1f24; color: #ffffff; text-align: center; font-size: 14px; }
+.summary { padding: 10px 12px; background: #e6e9ed; font-weight: bold; }
+.ok { background: #d5efdc; }
+.bad { background: #f8d6d2; }
+.touch { height: 72px; line-height: 72px; text-align: center; border: 2px solid #1f5fae; color: #1f5fae; font-weight: bold; -webkit-user-select: none; user-select: none; }
+.touch.done { background: #1f5fae; color: #ffffff; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+td { padding: 7px 4px; border-bottom: 1px solid #ccd2d8; vertical-align: top; word-wrap: break-word; }
+td.name { width: 46%; color: #4a535d; }
+.images { overflow: hidden; }
+.image { float: left; width: 33%; text-align: center; }
+.agent { font-size: 13px; color: #4a535d; word-wrap: break-word; margin-top: 16px; }

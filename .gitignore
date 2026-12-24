@@ -1,0 +1,33 @@
+# Never commit real project data, keys or databases
+/data/
+*.knxproj
+*.knxkeys
+*.db
+*.db-*
+*.sqlite*
+*.key
+*.pem
+.env
+.env.*
+backups/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Node
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+.DS_Store
+.idea/
+.vscode/
+.e2e-data/

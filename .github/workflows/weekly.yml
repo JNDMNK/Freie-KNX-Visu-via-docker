@@ -1,0 +1,151 @@
+# Looks for known vulnerabilities in the dependencies and in the published image.
+name: Weekly security check
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+
+env:
+  IMAGE: ghcr.io/jndmnk/freie-knx-visu-via-docker
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      findings: ${{ steps.report.outputs.findings }}
+      rebuild_helps: ${{ steps.report.outputs.rebuild_helps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: mkdir -p reports
+
+      # The scanners exit with 1 when they find something. The report script judges the
+      # results and fails if a file is missing or broken.
+      - name: Python packages
+        working-directory: backend
+        run: |
+          uv export --locked --no-emit-project --quiet --output-file ../reports/requirements.txt
+          uv run --locked pip-audit --disable-pip --require-hashes \
+            -r ../reports/requirements.txt -f json -o ../reports/pip.json || true
+      - name: npm packages
+        working-directory: frontend
+        run: npm audit --package-lock-only --json > ../reports/npm.json || true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Rebuild with the current base image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          pull: true
+          no-cache: true
+          tags: knx-visu:rebuilt
+      - run: docker/smoke-test.sh knx-visu:rebuilt
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Scan both images
+        run: |
+          docker build -q -t trivy -f .github/tools/trivy.Dockerfile .github/tools
+          scan() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$PWD/reports:/reports" -v trivy-cache:/root/.cache trivy image \
+              --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
+              --format json --output "/reports/$2" "$1"
+          }
+          scan knx-visu:rebuilt rebuilt.json
+          if docker pull -q "$IMAGE:latest"; then
+            scan "$IMAGE:latest" published.json
+          elif docker pull -q "$IMAGE:edge"; then
+            scan "$IMAGE:edge" published.json
+          else
+            echo "::warning::No published image yet, scanning the fresh build only"
+            cp reports/rebuilt.json reports/published.json
+          fi
+      - id: report
+        run: python3 .github/scripts/security_report.py reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-reports
+          path: reports
+
+  issue:
+    needs: scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FINDINGS: ${{ needs.scan.outputs.findings }}
+          LABEL: security-scan
+          TITLE: "Wöchentliche Prüfung: bekannte Schwachstellen"
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name security-reports --dir reports
+          # One issue, found by its label: update it instead of opening a second one.
+          number=$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ "$FINDINGS" = "true" ]; then
+            gh label create "$LABEL" --color B60205 --description "Automatische Sicherheitsprüfung" 2>/dev/null || true
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --body-file reports/report.md
+            else
+              gh issue create --title "$TITLE" --label "$LABEL" --body-file reports/report.md
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Die aktuelle Prüfung findet nichts mehr."
+          fi
+
+  prepare-patch:
+    needs: scan
+    if: needs.scan.outputs.rebuild_helps == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: automation/security-rebuild
+          TITLE: "fix(security): rebuild image with patched base packages"
+        run: |
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "The pull request is already open."
+            exit 0
+          fi
+          date -u +%F > docker/base-refresh.txt
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "$TITLE"
+          git push --force origin "$BRANCH"
+          gh pr create --head "$BRANCH" --base main --title "$TITLE" --body \
+            "Das veröffentlichte Image enthält bekannte Schwachstellen, die ein neuer Build behebt. Nach dem Übernehmen schlägt der Release-Pull-Request eine neue Patch-Version vor."

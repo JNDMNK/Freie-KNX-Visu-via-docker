@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api, type SessionState } from './api';
+import { ErrorText } from './errors';
+import { AccountForm } from './views/AccountForm';
+import { PanelTestCard } from './views/PanelTestCard';
+import { UpdateCard } from './views/UpdateCard';
+
+// AGPL section 13: everyone who uses the app over the network gets the source.
+const SOURCE_URL = 'https://github.com/JNDMNK/Freie-KNX-Visu-via-docker';
+
+export function App() {
+  const { t } = useTranslation();
+  const [state, setState] = useState<SessionState | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      setState(await api.session());
+    } catch (caught) {
+      setError(caught);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function logout() {
+    try {
+      await api.logout();
+    } finally {
+      await load();
+    }
+  }
+
+  let content = <main className="center">{t('app.loading')}</main>;
+  if (error) {
+    content = (
+      <main className="center">
+        <ErrorText error={error} />
+        <button type="button" onClick={() => void load()}>
+          {t('app.retry')}
+        </button>
+      </main>
+    );
+  } else if (state?.user) {
+    content = <Home user={state.user} onLogout={() => void logout()} />;
+  } else if (state) {
+    const mode = state.setup_required ? 'setup' : 'login';
+    content = <AccountForm key={mode} mode={mode} onDone={setState} />;
+  }
+
+  return (
+    <>
+      {content}
+      <footer>
+        KNX-Visu {state?.version}{' '}
+        <a href={SOURCE_URL} target="_blank" rel="noreferrer">
+          {t('app.source')}
+        </a>
+      </footer>
+    </>
+  );
+}
+
+interface HomeProps {
+  user: NonNullable<SessionState['user']>;
+  onLogout: () => void;
+}
+
+function Home({ user, onLogout }: HomeProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <header>
+        <h1>{t('home.greeting', { name: user.username })}</h1>
+        <button type="button" className="quiet" onClick={onLogout}>
+          {t('home.logout')}
+        </button>
+      </header>
+      <main className="cards">
+        {user.role === 'admin' ? (
+          <>
+            <PanelTestCard />
+            <UpdateCard />
+          </>
+        ) : (
+          <p>{t('home.noRights')}</p>
+        )}
+      </main>
+    </>
+  );
+}

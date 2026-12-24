@@ -1,0 +1,73 @@
+export interface SessionState {
+  setup_required: boolean;
+  user: { username: string; role: 'admin' | 'user' } | null;
+  version: string | null;
+}
+
+export interface UpdateStatus {
+  enabled: boolean;
+  current_version: string;
+  latest_version: string | null;
+  update_available: boolean;
+  notes: string | null;
+  release_url: string | null;
+  checked_at: string | null;
+  error: string | null;
+  scan_active: boolean | null;
+}
+
+export interface PanelTest {
+  run_id: string;
+  client_ip: string;
+  user_agent: string;
+  results: Record<string, string>;
+  started_at: string;
+  last_seen_at: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    readonly retryAfter = 0,
+  ) {
+    super(code);
+  }
+}
+
+type Method = 'GET' | 'POST' | 'PUT';
+
+async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: {
+        'X-KNX-Visu': '1', // proves the request comes from this app, see middleware.py
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('network');
+  }
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const code = typeof data?.detail === 'string' ? data.detail : 'unknown';
+    throw new ApiError(code, Number(response.headers.get('Retry-After') ?? 0));
+  }
+  return data as T;
+}
+
+export const api = {
+  session: () => request<SessionState>('GET', '/session'),
+  setup: (username: string, password: string) =>
+    request<SessionState>('POST', '/setup', { username, password }),
+  login: (username: string, password: string) =>
+    request<SessionState>('POST', '/login', { username, password }),
+  logout: () => request<void>('POST', '/logout'),
+  updates: () => request<UpdateStatus>('GET', '/admin/updates'),
+  checkUpdates: () => request<UpdateStatus>('POST', '/admin/updates/check'),
+  setUpdateCheck: (enabled: boolean) => request<UpdateStatus>('PUT', '/admin/updates', { enabled }),
+  panelTests: () => request<PanelTest[]>('GET', '/admin/panel-tests'),
+};

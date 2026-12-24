@@ -1,0 +1,85 @@
+import asyncio
+import contextlib
+import logging
+from collections.abc import AsyncIterator
+
+from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+
+from . import update_check
+from .api import admin, auth
+from .config import Settings, load_settings
+from .db import make_engine, migrate
+from .deps import DbDep
+from .middleware import guard
+from .panel.routes import PANEL_DIR
+from .panel.routes import router as panel_router
+from .security import LoginLimiter
+
+log = logging.getLogger(__name__)
+health_router = APIRouter()
+
+
+@health_router.get("/health")
+def health(db: DbDep) -> dict[str, str]:
+    db.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    engine = make_engine(settings.database_path)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        backup = migrate(settings, engine)
+        if backup:
+            log.info("Database migrated, backup kept as %s", backup.name)
+        task = (
+            asyncio.create_task(update_check.run_forever(engine))
+            if settings.update_check_loop
+            else None
+        )
+        yield
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        engine.dispose()
+
+    app = FastAPI(
+        title="KNX-Visu",
+        version=settings.version,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.login_limiter = LoginLimiter(max_failures=5)
+    app.state.login_ip_limiter = LoginLimiter(max_failures=30)
+    app.middleware("http")(guard)
+
+    for router in (health_router, auth.router, admin.router):
+        app.include_router(router, prefix="/api")
+    app.include_router(panel_router, prefix="/panel")
+    app.mount("/panel/static", StaticFiles(directory=PANEL_DIR / "static"))
+    app.mount("/assets", StaticFiles(directory=settings.static_dir / "assets", check_dir=False))
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str) -> FileResponse:
+        if path.split("/", 1)[0] in {"api", "panel", "assets"}:
+            raise HTTPException(404, "not_found")
+        root = settings.static_dir.resolve()
+        file = (root / path).resolve()
+        if path and file.is_relative_to(root) and file.is_file():
+            return FileResponse(file)
+        if not (root / "index.html").is_file():
+            raise HTTPException(503, "frontend_not_built")
+        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
+
+    return app
