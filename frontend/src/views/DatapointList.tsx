@@ -11,7 +11,8 @@ export function DatapointList({ datapoints }: { datapoints: Datapoint[] }) {
       {datapoints.map((point) => (
         <li key={point.id}>
           <span id={`point-${point.id}`}>{point.name}</span>
-          {point.writable ? <Command point={point} /> : <Status point={point} />}
+          {point.writable && <Command point={point} />}
+          {point.readable && <Status point={point} />}
         </li>
       ))}
     </ul>
@@ -26,7 +27,7 @@ function useValueText(point: Datapoint): string {
   return value ?? '';
 }
 
-function Status({ point }: { point: Datapoint }) {
+export function Status({ point }: { point: Datapoint }) {
   const { t } = useTranslation();
   const { online } = useLive();
   const value = useValueText(point);
@@ -46,7 +47,7 @@ const BUTTONS: Partial<Record<ValueType, boolean[]>> = {
   trigger: [true],
 };
 
-function Command({ point }: { point: Datapoint }) {
+export function Command({ point }: { point: Datapoint }) {
   const { t } = useTranslation();
   const { write } = useLive();
   const [progress, setProgress] = useState<'idle' | 'sending' | 'sent'>('idle');

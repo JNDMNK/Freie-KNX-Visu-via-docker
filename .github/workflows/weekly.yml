@@ -43,8 +43,11 @@ jobs:
         working-directory: backend
         run: |
           uv export --locked --no-emit-project --quiet --output-file ../reports/requirements.txt
+          uv export --locked --no-emit-project --quiet --project ../importer \
+            --output-file ../reports/importer.txt
           uv run --locked pip-audit --disable-pip --require-hashes \
-            -r ../reports/requirements.txt -f json -o ../reports/pip.json || true
+            -r ../reports/requirements.txt -r ../reports/importer.txt \
+            -f json -o ../reports/pip.json || true
       - name: npm packages
         working-directory: frontend
         run: npm audit --package-lock-only --json > ../reports/npm.json || true

@@ -40,10 +40,12 @@ Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
 | `PUID`, `PGID` | `99`, `100` | Benutzer und Gruppe, denen die Daten gehören |
 | `TZ` | `Europe/Berlin` | Zeitzone |
 | `PORT` | `3004` | Port im Container, nur bei Host-Netzwerk nötig |
+| `KNXVISU_SECRET_KEY` | leer | Schlüssel für gespeicherte Zugangsdaten, mindestens 32 Zeichen. Leer: Die App erzeugt `/data/secret.key`. |
 | `KNXVISU_TRUSTED_PROXIES` | leer | IP des Reverse Proxy, bis dessen Einrichtung in der Oberfläche fertig ist |
 
 ## Weitere Themen
 
+- [KNX-Verbindung einrichten](docs/knx.md)
 - [Gira G1 testen](docs/gira-g1.md)
 - [Passwort vergessen und Datensicherung](docs/betrieb.md)
 - [Weitere Systeme anbinden](docs/treiber.md)

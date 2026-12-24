@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, TypeDecorator, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -88,6 +88,8 @@ class DriverInstance(Base):
     name: Mapped[str] = mapped_column(String(100))
     enabled: Mapped[bool]
     config: Mapped[dict[str, Any]]
+    # Encrypted with the key from secret_box.py. Never sent to a browser.
+    secrets: Mapped[str | None] = mapped_column(Text())
 
     datapoints: Mapped[list[Datapoint]] = relationship(
         back_populates="driver", cascade="all, delete-orphan", order_by="Datapoint.id"
@@ -108,5 +110,36 @@ class Datapoint(Base):
     unit: Mapped[str | None] = mapped_column(String(16))
     readable: Mapped[bool]
     writable: Mapped[bool]
+    # Came from an ETS project, so a later import can tell that it is gone there.
+    imported: Mapped[bool] = mapped_column(default=False)
+    options: Mapped[dict[str, Any]]
 
     driver: Mapped[DriverInstance] = relationship(back_populates="datapoints")
+
+
+class ProjectImport(Base):
+    """The last imported ETS project: what a new import and device suggestions compare with."""
+
+    __tablename__ = "project_import"
+
+    driver_id: Mapped[int] = mapped_column(
+        ForeignKey("driver_instance.id", ondelete="CASCADE"), primary_key=True
+    )
+    file_name: Mapped[str] = mapped_column(String(200))
+    imported_at: Mapped[datetime]
+    project: Mapped[dict[str, Any]]
+
+
+class Space(Base):
+    """A building, floor or room."""
+
+    __tablename__ = "space"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # The id in the ETS project, to find the same room again.
+    source_id: Mapped[str | None] = mapped_column(String(100), unique=True)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("space.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(200))
+
+    parent: Mapped[Space | None] = relationship(remote_side="Space.id")

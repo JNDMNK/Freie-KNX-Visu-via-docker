@@ -8,7 +8,8 @@ die unveränderte Version. Diese Seite ist keine Rechtsberatung.
 
 | Paket | Lizenz |
 | --- | --- |
-| FastAPI, SQLAlchemy, Alembic, argon2-cffi | MIT |
+| FastAPI, SQLAlchemy, Alembic, argon2-cffi, xknx | MIT |
+| cryptography | Apache-2.0 oder BSD-3-Clause |
 | Uvicorn, HTTPX, Jinja, websockets | BSD-3-Clause |
 | React, i18next, react-i18next | MIT |
 | Schrift Inter | OFL-1.1 |
@@ -16,6 +17,6 @@ die unveränderte Version. Diese Seite ist keine Rechtsberatung.
 ## Projektimport
 
 `xknxproject` steht unter GPL-2.0-only und darf nicht mit AGPL-3.0-Code zu einem Programm verbunden
-werden. Der Projektimport wird deshalb ein eigenständiges Programm unter GPL-2.0-only, mit eigener
-Python-Umgebung. Die App startet es und liest danach eine einfache JSON-Datei. Beide Programme liegen nur
-nebeneinander im selben Image.
+werden. Das Lesen von `.knxproj` übernimmt deshalb ein eigenständiges Programm unter GPL-2.0-only im Ordner
+[`importer`](../importer), mit eigener Python-Umgebung. Die App startet es und liest danach eine einfache
+JSON-Ausgabe. Beide Programme liegen nur nebeneinander im selben Image.

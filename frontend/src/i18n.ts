@@ -19,6 +19,10 @@ export function formatDate(value: string): string {
   });
 }
 
+export function formatTime(value: string): string {
+  return new Date(value).toLocaleTimeString(i18next.language);
+}
+
 export function formatNumber(value: number): string {
   return value.toLocaleString(i18next.language, { maximumFractionDigits: 1 });
 }

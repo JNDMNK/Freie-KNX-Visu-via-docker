@@ -15,6 +15,13 @@ WORKDIR /opt/knx-visu/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --compile-bytecode --no-python-downloads
 
+# A separate GPL-2.0-only program with its own environment, see importer/README.md.
+FROM python:3.14.9-slim-trixie AS importer
+COPY --from=uv /uv /usr/local/bin/uv
+WORKDIR /opt/knx-visu/importer
+COPY importer/pyproject.toml importer/uv.lock ./
+RUN uv sync --locked --no-dev --compile-bytecode --no-python-downloads
+
 FROM python:3.14.9-slim-trixie
 # The weekly workflow changes this file when a rebuild fixes vulnerabilities.
 COPY docker/base-refresh.txt /opt/knx-visu/
@@ -26,6 +33,8 @@ RUN apt-get update -o APT::Update::Error-Mode=any \
 WORKDIR /opt/knx-visu/backend
 COPY --from=backend /opt/knx-visu/backend/.venv ./.venv
 COPY backend/ ./
+COPY --from=importer /opt/knx-visu/importer/.venv /opt/knx-visu/importer/.venv
+COPY importer/knx_project_export.py importer/README.md importer/LICENSE /opt/knx-visu/importer/
 COPY --from=frontend /src/dist /opt/knx-visu/frontend/dist
 COPY version.txt LICENSE /opt/knx-visu/
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh

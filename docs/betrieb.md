@@ -19,6 +19,11 @@ unter `/data/backups` an und behält die letzten zehn.
 Zum Zurückspielen den Container stoppen, `knx-visu.db-wal` und `knx-visu.db-shm` löschen und die Kopie
 als `knx-visu.db` ablegen. Dazu die Image-Version verwenden, mit der die Kopie entstanden ist.
 
+Zugangsdaten wie die KNX-Schlüsseldatei sind in der Datenbank verschlüsselt. Der Schlüssel dafür liegt in
+`/data/secret.key` und gehört zur Sicherung dazu. Fehlt er, musst du nur die Zugangsdaten neu eingeben.
+Wer den Schlüssel getrennt von den Daten aufbewahren will, setzt `KNXVISU_SECRET_KEY` auf einen zufälligen
+Text mit mindestens 32 Zeichen.
+
 ## Sicherheit
 
 - Der Container startet als root, um den Ordner an `PUID` und `PGID` zu übergeben. Danach läuft die App

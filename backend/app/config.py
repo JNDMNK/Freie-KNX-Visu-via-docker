@@ -22,6 +22,7 @@ class Settings:
     version: str = field(default_factory=_find_version)
     trusted_proxies: tuple[IPNetwork, ...] = ()
     update_check_loop: bool = True
+    secret_key: str | None = field(default=None, repr=False)
 
     @property
     def database_path(self) -> Path:
@@ -42,4 +43,5 @@ def load_settings() -> Settings:
             for part in proxies.split(",")
             if part.strip()
         ),
+        secret_key=os.environ.get("KNXVISU_SECRET_KEY") or None,
     )

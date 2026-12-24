@@ -4,7 +4,15 @@ from collections.abc import Awaitable, Callable
 import pytest
 
 from app.access import Access
-from app.drivers.base import Driver, DriverError, DriverSink, DriverState, Value, check_value
+from app.drivers.base import (
+    DatapointSpec,
+    Driver,
+    DriverError,
+    DriverSink,
+    DriverState,
+    Value,
+    check_value,
+)
 from app.drivers.simulator import DATAPOINTS, INITIAL_STATE, SimulatorDriver
 from app.live import LiveHub, Point
 
@@ -16,7 +24,7 @@ class Recorder:
         self.states: list[DriverState] = []
         self.values: list[tuple[str, Value]] = []
 
-    def state_changed(self, state: DriverState) -> None:
+    def state_changed(self, state: DriverState, error: str | None = None) -> None:
         self.states.append(state)
 
     def value_reported(self, address: str, value: Value) -> None:
@@ -29,7 +37,7 @@ class Recorder:
 def simulate(scenario: Callable[[SimulatorDriver, Recorder], Awaitable[None]]) -> None:
     async def run() -> None:
         sink = Recorder()
-        driver = SimulatorDriver({}, sink, delay=0.01, weather_interval=0.01)
+        driver = SimulatorDriver({}, sink, DATAPOINTS, delay=0.01, weather_interval=0.01)
         await driver.start()
         await scenario(driver, sink)
         await driver.stop()
@@ -107,7 +115,7 @@ class SilentDriver(Driver):
 
     async def stop(self) -> None: ...
 
-    async def list_datapoints(self) -> list[object]:  # type: ignore[override]
+    async def list_datapoints(self) -> list[DatapointSpec]:
         return []
 
     async def read(self, address: str) -> None:
@@ -122,10 +130,16 @@ def test_hub_paces_reads_and_never_invents_a_value() -> None:
     async def run() -> None:
         hub = LiveHub()
         points = [
-            Point(n, 1, f"a{n}", f"P{n}", DATAPOINTS[1].value_type, None, True, n == 0)
+            Point(
+                n,
+                1,
+                DatapointSpec(
+                    f"a{n}", f"P{n}", DATAPOINTS[1].value_type, readable=True, writable=n == 0
+                ),
+            )
             for n in range(4)
         ]
-        await hub.add_driver(1, "Silent", points, SilentDriver)
+        await hub.add_driver(1, "silent", "Silent", points, SilentDriver)
         driver = hub.driver(1)
         assert isinstance(driver, SilentDriver)
         await until(lambda: len(driver.reads) == 4)

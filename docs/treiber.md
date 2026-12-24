@@ -7,15 +7,20 @@ kennt nur neutrale Datenpunkte. Karte, Räume und Rechte funktionieren deshalb o
 
 Ein Treiber ist eine Klasse in `backend/app/drivers/`, die `Driver` aus `base.py` erfüllt:
 
+Der Konstruktor erhält `config` (die Einstellungen, entschlüsselt), `sink` und `points`.
+
 | Methode | Aufgabe |
 | --- | --- |
 | `start()` | Verbindung beginnen und sofort zurückkehren. Neu verbinden ist Sache des Treibers. |
 | `stop()` | Verbindung und alle Aufgaben beenden |
 | `list_datapoints()` | Bekannte Datenpunkte nennen, sonst eine leere Liste |
+| `set_points(points)` | Geänderte Datenpunkte übernehmen, ohne neu zu verbinden |
 | `read(address)` | Aktuellen Wert anfragen. Die Antwort kommt über `sink.value_reported()`. |
 | `write(address, value)` | Sofort senden oder `DriverError` auslösen |
 
-Der Treiber meldet sich über `sink.state_changed()` und `sink.value_reported()`. `read_interval` legt die
+Der Treiber meldet sich über `sink.state_changed()` und `sink.value_reported()`. `state_changed()` nimmt
+einen Fehlercode an, dessen Text in `de.json` unter `error` steht. Angaben zu einem Datenpunkt, die nur
+der Treiber versteht, stehen in `options`, bei KNX zum Beispiel `{"dpt": "9.001"}`. `read_interval` legt die
 Pause zwischen den Leseanfragen nach dem Verbinden fest.
 
 Danach die Klasse in `DRIVER_TYPES` in `drivers/__init__.py` eintragen. Die Seite zum Einrichten gehört
@@ -26,6 +31,7 @@ in das Frontend. `simulator.py` ist ein vollständiges Beispiel.
 - Nur melden, was das System selbst gemeldet hat. Ein gesendeter Wert ist kein Status.
 - Befehl und Status sind getrennte Datenpunkte.
 - Ohne Verbindung ablehnen. Einen Befehl nie aufheben und später senden.
+- Zugangsdaten verschlüsselt in `DriverInstance.secrets` speichern, nie in `config`.
 - Zugangsdaten nie in Protokolle oder Fehlermeldungen schreiben.
 
 ## Werttypen

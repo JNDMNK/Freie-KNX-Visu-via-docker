@@ -13,12 +13,12 @@ from enum import StrEnum
 
 from .access import Access
 from .drivers.base import (
+    DatapointSpec,
     Driver,
     DriverError,
     DriverSink,
     DriverState,
     Value,
-    ValueType,
     check_value,
 )
 from .models import utcnow
@@ -32,12 +32,7 @@ WRITE_TIMEOUT = 5.0
 class Point:
     id: int
     driver_id: int
-    address: str
-    name: str
-    value_type: ValueType
-    unit: str | None
-    readable: bool
-    writable: bool
+    spec: DatapointSpec
 
 
 class ReadingState(StrEnum):
@@ -86,43 +81,59 @@ class Subscription:
 class _Run:
     """One running driver and the sink it reports to."""
 
-    def __init__(self, hub: LiveHub, driver_id: int, name: str, points: Iterable[Point]) -> None:
+    def __init__(
+        self, hub: LiveHub, driver_id: int, driver_type: str, name: str, points: Iterable[Point]
+    ) -> None:
         self.hub = hub
         self.id = driver_id
+        self.type = driver_type
         self.name = name
-        self.points = {point.address: point for point in points}
+        self.points = {point.spec.address: point for point in points}
         self.state = DriverState.DISCONNECTED
+        self.error: str | None = None
         self.driver: Driver | None = None
-        self.reader: asyncio.Task[None] | None = None
+        self.readers: set[asyncio.Task[None]] = set()
+        self.reading = asyncio.Lock()
 
-    def state_changed(self, state: DriverState) -> None:
-        if state is self.state:
+    def state_changed(self, state: DriverState, error: str | None = None) -> None:
+        if (state, error) == (self.state, self.error):
             return
-        self.state = state
-        if self.reader:
-            self.reader.cancel()
-            self.reader = None
-        if state is DriverState.CONNECTED:
-            self.reader = asyncio.create_task(self._read_all())
-        else:
-            self.hub._mark_stale(self.points.values())
+        reconnected = state is not self.state
+        self.state, self.error = state, error
+        if reconnected:
+            self.stop_reading()
+            if state is DriverState.CONNECTED:
+                self.read(list(self.points.values()))
+            else:
+                self.hub._mark_stale(self.points.values())
         self.hub._drivers_changed()
+
+    def read(self, points: list[Point]) -> None:
+        """Ask for current values one after the other, in the background."""
+        task = asyncio.create_task(self._read(points))
+        self.readers.add(task)
+        task.add_done_callback(self.readers.discard)
+
+    def stop_reading(self) -> None:
+        for task in self.readers:
+            task.cancel()
 
     def value_reported(self, address: str, value: Value) -> None:
         point = self.points.get(address)
-        if point and point.readable and self.state is DriverState.CONNECTED:
+        if point and point.spec.readable and self.state is DriverState.CONNECTED:
             self.hub._store(point, Reading(value, ReadingState.CURRENT, utcnow()))
 
-    async def _read_all(self) -> None:
+    async def _read(self, points: list[Point]) -> None:
         assert self.driver  # noqa: S101 - set before the driver starts
-        for point in self.points.values():
-            if not point.readable:
-                continue
-            try:
-                await self.driver.read(point.address)
-            except DriverError, TimeoutError:
-                log.warning("Driver %s could not read datapoint %s", self.id, point.id)
-            await asyncio.sleep(self.driver.read_interval)
+        async with self.reading:  # one at a time, so the pause applies to all of them
+            for point in points:
+                if not point.spec.readable:
+                    continue
+                try:
+                    await self.driver.read(point.spec.address)
+                except DriverError, TimeoutError:
+                    log.warning("Driver %s could not read datapoint %s", self.id, point.id)
+                await asyncio.sleep(self.driver.read_interval)
 
 
 class LiveHub:
@@ -135,11 +146,12 @@ class LiveHub:
     async def add_driver(
         self,
         driver_id: int,
+        driver_type: str,
         name: str,
         points: Iterable[Point],
         factory: Callable[[DriverSink], Driver],
     ) -> None:
-        run = _Run(self, driver_id, name, points)
+        run = _Run(self, driver_id, driver_type, name, points)
         run.driver = factory(run)
         self._runs[driver_id] = run
         for point in run.points.values():
@@ -147,6 +159,32 @@ class LiveHub:
             self._readings[point.id] = Reading()
         self._resync_all()
         await run.driver.start()
+
+    def update_points(self, driver_id: int, points: Iterable[Point]) -> None:
+        """The admin changed datapoints. The connection and unchanged values stay."""
+        run = self._runs.get(driver_id)
+        if run is None or run.driver is None:
+            return
+        old = {point.id: point for point in run.points.values()}
+        run.points = {point.spec.address: point for point in points}
+        new = {point.id: point for point in run.points.values()}
+        for point_id in old.keys() - new.keys():
+            self._points.pop(point_id, None)
+            self._readings.pop(point_id, None)
+        changed = []
+        for point in new.values():
+            before = old.get(point.id)
+            self._points[point.id] = point
+            if before is None or (
+                (before.spec.address, before.spec.options, before.spec.readable)
+                != (point.spec.address, point.spec.options, point.spec.readable)
+            ):
+                self._readings[point.id] = Reading()
+                changed.append(point)
+        run.driver.set_points(point.spec for point in new.values())
+        if run.state is DriverState.CONNECTED:
+            run.read(changed)
+        self._resync_all()
 
     async def remove_driver(self, driver_id: int) -> None:
         run = self._runs.pop(driver_id, None)
@@ -168,20 +206,16 @@ class LiveHub:
         run = self._runs.get(driver_id)
         return run.driver if run else None
 
-    def driver_state(self, driver_id: int) -> DriverState:
-        run = self._runs.get(driver_id)
-        return run.state if run else DriverState.DISCONNECTED
-
     async def write(self, access: Access, point_id: int, value: object) -> None:
         """Send a command now or refuse it. Never changes a reading: only the bus does."""
         point = self._points.get(point_id)
         # The same answer for both, so foreign ids cannot be probed.
         if point is None or not access.can_operate(point_id):
             raise WriteRefused("not_allowed")
-        if not point.writable:
+        if not point.spec.writable:
             raise WriteRefused("not_writable")
         try:
-            checked = check_value(point.value_type, value)
+            checked = check_value(point.spec.value_type, value)
         except ValueError:
             raise WriteRefused("invalid_value") from None
         run = self._runs[point.driver_id]
@@ -189,7 +223,7 @@ class LiveHub:
             raise WriteRefused("not_connected")
         try:
             async with asyncio.timeout(WRITE_TIMEOUT):
-                await run.driver.write(point.address, checked)
+                await run.driver.write(point.spec.address, checked)
         except (DriverError, TimeoutError) as error:
             raise WriteRefused("write_failed") from error
 
@@ -222,11 +256,11 @@ class LiveHub:
                         {
                             "id": point.id,
                             "driver_id": point.driver_id,
-                            "name": point.name,
-                            "value_type": point.value_type,
-                            "unit": point.unit,
-                            "readable": point.readable,
-                            "writable": point.writable and access.can_operate(point.id),
+                            "name": point.spec.name,
+                            "value_type": point.spec.value_type,
+                            "unit": point.spec.unit,
+                            "readable": point.spec.readable,
+                            "writable": point.spec.writable and access.can_operate(point.id),
                             **self._reading(point.id),
                         }
                         for point in self._points.values()
@@ -249,7 +283,13 @@ class LiveHub:
 
     def _driver_list(self, access: Access) -> list[dict[str, object]]:
         return [
-            {"id": run.id, "name": run.name, "state": run.state}
+            {
+                "id": run.id,
+                "type": run.type,
+                "name": run.name,
+                "state": run.state,
+                "error": run.error,
+            }
             for run in self._runs.values()
             if access.everything or any(access.can_view(point.id) for point in run.points.values())
         ]

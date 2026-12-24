@@ -1,30 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type SimulatorAction } from '../api';
 import { ErrorText } from '../errors';
 import { useLive } from '../live';
+import { useTask } from '../task';
+import { ConnectionStatus } from './ConnectionStatus';
 import { DatapointList } from './DatapointList';
 
 export function SimulatorCard() {
   const { t } = useTranslation();
-  const { online, drivers, datapoints } = useLive();
+  const { drivers, datapoints } = useLive();
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  // The simulator is the only driver so far.
-  const driver = drivers[0];
-
-  const run = useCallback(async (work: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await work();
-      setError(null);
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const { busy, error, run } = useTask();
+  const driver = drivers.find((candidate) => candidate.type === 'simulator');
 
   // Another browser may switch the simulator too, so ask again when the driver comes or goes.
   const driverId = driver?.id;
@@ -52,14 +40,9 @@ export function SimulatorCard() {
         {t('simulator.enable')}
       </label>
       <ErrorText error={error} />
-      {!online && <p className="notice">{t('live.offline')}</p>}
       {driver && (
         <>
-          <p role="status" className={`connection ${online ? driver.state : 'disconnected'}`}>
-            {t(online ? `live.driver.${driver.state}` : 'live.driver.unknown', {
-              name: driver.name,
-            })}
-          </p>
+          <ConnectionStatus driver={driver} />
           <div className="actions">
             {driver.state === 'disconnected' ? (
               <button type="button" disabled={busy} onClick={() => act('restore')}>
@@ -74,7 +57,7 @@ export function SimulatorCard() {
               {t('simulator.wallSwitch')}
             </button>
           </div>
-          <DatapointList datapoints={datapoints} />
+          <DatapointList datapoints={datapoints.filter((point) => point.driver_id === driver.id)} />
         </>
       )}
     </section>
