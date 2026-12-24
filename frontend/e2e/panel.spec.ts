@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectNoSidewaysScrolling, signIn } from './session';
 
 test('panel test page passes and reports to the admin', async ({ page, viewport }) => {
   const size = `${viewport?.width} x ${viewport?.height} px`;
@@ -6,16 +7,10 @@ test('panel test page passes and reports to the admin', async ({ page, viewport 
   await page.getByText('Bitte hier tippen').tap();
   await expect(page.locator('#summary')).toHaveText('OK: alle Prüfungen bestanden');
   await expect(page.locator('#results')).toContainText(size);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScrolling(page);
 
   await page.waitForResponse('**/panel/test/report');
-  await page.goto('/');
-  await page.getByLabel('Benutzername').fill('Jan');
-  await page.getByLabel('Passwort').fill('ein langer Testsatz');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await signIn(page, 'System');
   const newest = page.locator('details').first();
   await expect(newest).toContainText('OK: alle Prüfungen bestanden');
   await newest.locator('summary').click();

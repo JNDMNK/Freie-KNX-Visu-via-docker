@@ -1,17 +1,26 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../errors';
 import { formatNumber } from '../i18n';
 import { type Datapoint, useLive, type Value, type ValueType } from '../live';
 
 /** Raw view of all datapoints. Rooms and tiles with proper controls build on devices later. */
-export function DatapointList({ datapoints }: { datapoints: Datapoint[] }) {
+interface Props {
+  datapoints: Datapoint[];
+  details?: (id: number) => ReactNode;
+}
+
+export function DatapointList({ datapoints, details }: Props) {
   return (
     <ul className="datapoints">
       {datapoints.map((point) => (
         <li key={point.id}>
-          <span id={`point-${point.id}`}>{point.name}</span>
-          {point.writable ? <Command point={point} /> : <Status point={point} />}
+          <div className="grow">
+            <span id={`point-${point.id}`}>{point.name}</span>
+            {details?.(point.id)}
+          </div>
+          {point.writable && <Command point={point} />}
+          {point.readable && <Status point={point} />}
         </li>
       ))}
     </ul>

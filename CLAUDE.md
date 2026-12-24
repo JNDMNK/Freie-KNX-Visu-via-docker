@@ -19,8 +19,11 @@ Setup must work without programming knowledge and without editing configuration 
   - `deps.py`: sessions and access. Every protected route uses one of these dependencies.
   - `network.py`: who is calling. Forwarded headers count only from trusted proxies.
   - `middleware.py`: body limit, CSRF check, security headers.
-  - `drivers/`: `base.py` is the contract, `simulator.py` the first driver. See `docs/treiber.md`.
+  - `drivers/`: `base.py` is the contract, `simulator.py` and `knx.py` the drivers. See `docs/treiber.md`.
   - `driver_setup.py`: starts the drivers configured in the database.
+  - `drivers/knx_dpt.py`: the only place that translates between KNX data types and app values.
+  - `secret_box.py`: encrypts credentials. They go into `DriverInstance.secrets`, never to the browser or a log.
+  - `api/knx.py`: KNX setup, search, connection test, bus monitor and datapoints.
   - `live.py`: the hub with all readings. Memory only, event loop only. Only drivers change a reading.
   - `access.py`: which datapoints a user may see and operate. Nothing else decides this.
   - `api/live.py`: WebSocket `/api/live`. Values out, commands in, session checked again on every
@@ -33,7 +36,8 @@ Rules that every milestone must keep:
 
 - A device exists once and binds to neutral data points, never to group addresses.
 - Write and status addresses are separate. Never show a sent value as the status.
-- Commands during a lost connection are refused, never queued.
+- Commands during a lost connection are refused, never queued. xknx's own reconnect and telegram queue would
+  send later, so `knx.py` uses neither.
 - Users receive only values from views they were granted, also over WebSocket.
 - `xknxproject` is GPL-2.0-only and must not be imported by the app. It runs as its own program
   in its own virtual environment and hands over a simple JSON file.
@@ -49,7 +53,7 @@ uv run ruff format . && uv run ruff check . && uv run mypy
 cd frontend
 npm ci
 npm run lint && npm run build && npm test
-npm run e2e        # needs `npm run build` first, starts its own backend on port 8099
+npm run e2e        # needs `npm run build` first, starts its own backend on port 8099 and a fake KNX gateway
 npm run dev        # expects a backend on port 3004
 
 docker build -t knx-visu:test . && docker/smoke-test.sh knx-visu:test

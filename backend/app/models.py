@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, TypeDecorator, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -88,6 +88,8 @@ class DriverInstance(Base):
     name: Mapped[str] = mapped_column(String(100))
     enabled: Mapped[bool]
     config: Mapped[dict[str, Any]]
+    # Encrypted with the key from secret_box.py. Never sent to a browser.
+    secrets: Mapped[str | None] = mapped_column(Text())
 
     datapoints: Mapped[list[Datapoint]] = relationship(
         back_populates="driver", cascade="all, delete-orphan", order_by="Datapoint.id"
@@ -108,5 +110,6 @@ class Datapoint(Base):
     unit: Mapped[str | None] = mapped_column(String(16))
     readable: Mapped[bool]
     writable: Mapped[bool]
+    options: Mapped[dict[str, Any]]
 
     driver: Mapped[DriverInstance] = relationship(back_populates="datapoints")

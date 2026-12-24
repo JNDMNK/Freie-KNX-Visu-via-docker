@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from . import update_check
-from .api import admin, auth, live
+from .api import admin, auth, knx, live
 from .config import Settings, load_settings
 from .db import make_engine, migrate
 from .deps import DbDep
@@ -18,6 +18,7 @@ from .live import LiveHub
 from .middleware import guard
 from .panel.routes import PANEL_DIR
 from .panel.routes import router as panel_router
+from .secret_box import load_secret_box
 from .security import LoginLimiter
 
 log = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         backup = migrate(settings, engine)
         if backup:
             log.info("Database migrated, backup kept as %s", backup.name)
-        await start_enabled(engine, hub)
+        await start_enabled(engine, hub, app.state.secret_box)
         task = (
             asyncio.create_task(update_check.run_forever(engine))
             if settings.update_check_loop
@@ -66,12 +67,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.live = hub
+    app.state.secret_box = load_secret_box(settings)
     app.state.driver_lock = asyncio.Lock()
     app.state.login_limiter = LoginLimiter(max_failures=5)
     app.state.login_ip_limiter = LoginLimiter(max_failures=30)
     app.middleware("http")(guard)
 
-    for router in (health_router, auth.router, admin.router, live.router):
+    for router in (health_router, auth.router, admin.router, knx.router, live.router):
         app.include_router(router, prefix="/api")
     app.include_router(panel_router, prefix="/panel")
     app.mount("/panel/static", StaticFiles(directory=PANEL_DIR / "static"))

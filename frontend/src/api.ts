@@ -27,6 +27,68 @@ export interface PanelTest {
 
 export type SimulatorAction = 'interrupt' | 'restore' | 'wall_switch';
 
+export const KNX_MODES = [
+  'tunnel_udp',
+  'tunnel_tcp',
+  'tunnel_secure',
+  'routing',
+  'routing_secure',
+] as const;
+export type KnxMode = (typeof KNX_MODES)[number];
+
+export interface KnxInput {
+  mode: KnxMode;
+  host: string | null;
+  port: number;
+  route_back: boolean;
+  individual_address: string | null;
+  multicast_group: string;
+  /** Sent once, never returned. Left out, the server keeps what it has. */
+  keyring?: string;
+  keyring_password?: string;
+}
+
+export interface KnxStatus {
+  enabled: boolean;
+  settings: KnxInput | null;
+  has_keyring: boolean;
+}
+
+export interface Gateway {
+  name: string;
+  host: string;
+  port: number;
+  tunnel_udp: boolean;
+  tunnel_tcp: boolean;
+  tunnel_secure: boolean;
+  routing: boolean;
+}
+
+export interface KnxTelegram {
+  number: number;
+  at: string;
+  outgoing: boolean;
+  source: string;
+  address: string;
+  name: string | null;
+  kind: 'read' | 'write' | 'response';
+  value: boolean | number | string | null;
+  unit: string | null;
+  raw: string;
+}
+
+export interface KnxDatapointInput {
+  name: string;
+  address: string;
+  dpt: string;
+  readable: boolean;
+  writable: boolean;
+}
+
+export interface KnxDatapoint extends KnxDatapointInput {
+  id: number;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly code: string,
@@ -36,7 +98,7 @@ export class ApiError extends Error {
   }
 }
 
-type Method = 'GET' | 'POST' | 'PUT';
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -76,5 +138,18 @@ export const api = {
     request<{ enabled: boolean }>('PUT', '/admin/simulator', { enabled }),
   simulatorAction: (action: SimulatorAction) =>
     request<void>('POST', '/admin/simulator/action', { action }),
+  knx: () => request<KnxStatus>('GET', '/admin/knx'),
+  saveKnx: (input: KnxInput) => request<KnxStatus>('PUT', '/admin/knx', input),
+  disconnectKnx: () => request<KnxStatus>('DELETE', '/admin/knx'),
+  testKnx: (input: KnxInput) => request<void>('POST', '/admin/knx/test', input),
+  searchKnx: () => request<Gateway[]>('POST', '/admin/knx/search'),
+  knxTelegrams: (after: number) =>
+    request<KnxTelegram[]>('GET', `/admin/knx/telegrams?after=${after}`),
+  knxDatapoints: () => request<KnxDatapoint[]>('GET', '/admin/knx/datapoints'),
+  addKnxDatapoint: (input: KnxDatapointInput) =>
+    request<KnxDatapoint>('POST', '/admin/knx/datapoints', input),
+  changeKnxDatapoint: (id: number, input: KnxDatapointInput) =>
+    request<KnxDatapoint>('PUT', `/admin/knx/datapoints/${id}`, input),
+  deleteKnxDatapoint: (id: number) => request<void>('DELETE', `/admin/knx/datapoints/${id}`),
   panelTests: () => request<PanelTest[]>('GET', '/admin/panel-tests'),
 };

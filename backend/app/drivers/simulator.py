@@ -5,7 +5,7 @@ matching status address report what really happened.
 """
 
 import asyncio
-from collections.abc import Coroutine
+from collections.abc import Coroutine, Iterable
 from typing import Any
 
 from .base import DatapointSpec, Driver, DriverError, DriverSink, DriverState, Value, ValueType
@@ -67,10 +67,11 @@ class SimulatorDriver(Driver):
         self,
         config: dict[str, Any],
         sink: DriverSink,
+        points: Iterable[DatapointSpec] = (),
         delay: float = 0.3,
         weather_interval: float = 5.0,
     ) -> None:
-        super().__init__(config, sink)
+        super().__init__(config, sink, points)
         self._delay = delay
         self._weather_interval = weather_interval
         self._connected = False

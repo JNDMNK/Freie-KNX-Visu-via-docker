@@ -9,6 +9,8 @@ type Next = Callable[[Request], Awaitable[Response]]
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 MAX_BODY_BYTES = 64 * 1024
+# A key file from the ETS grows with the project.
+LARGER_BODIES = {"/api/admin/knx": 1_500_000, "/api/admin/knx/test": 1_500_000}
 CSRF_HEADER = "x-knx-visu"
 
 APP_CSP = (
@@ -27,7 +29,8 @@ def _reject_unsafe(request: Request) -> Response | None:
     length = request.headers.get("content-length")
     if length is None and "transfer-encoding" in request.headers:
         return _refuse(411, "length_required")
-    if length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
+    limit = LARGER_BODIES.get(request.url.path, MAX_BODY_BYTES)
+    if length is not None and (not length.isdigit() or int(length) > limit):
         return _refuse(413, "body_too_large")
 
     # Another site can send neither a foreign Origin that matches nor, without a

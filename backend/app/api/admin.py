@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from .. import update_check
 from ..deps import DbDep, HubDep, SettingsDep, get_admin
-from ..driver_setup import find_simulator, set_simulator_enabled
+from ..driver_setup import find_driver, set_simulator_enabled
 from ..drivers.base import DriverError
 from ..drivers.simulator import SimulatorDriver
 from ..models import PanelTestResult
@@ -97,7 +97,7 @@ def read_panel_tests(db: DbDep) -> list[PanelTestOut]:
 
 @router.get("/simulator")
 def read_simulator(db: DbDep) -> SimulatorState:
-    instance = find_simulator(db)
+    instance = find_driver(db, "simulator")
     return SimulatorState(enabled=instance is not None and instance.enabled)
 
 
@@ -106,14 +106,14 @@ async def configure_simulator(
     body: SimulatorState, request: Request, db: DbDep, hub: HubDep
 ) -> SimulatorState:
     async with request.app.state.driver_lock:
-        await set_simulator_enabled(db, hub, body.enabled)
+        await set_simulator_enabled(db, hub, request.app.state.secret_box, body.enabled)
     return body
 
 
 @router.post("/simulator/action", status_code=204)
 async def run_simulator_action(body: SimulatorAction, db: DbDep, hub: HubDep) -> None:
     """Things that happen in the house without the app."""
-    instance = find_simulator(db)
+    instance = find_driver(db, "simulator")
     driver = hub.driver(instance.id) if instance else None
     if not isinstance(driver, SimulatorDriver):
         raise HTTPException(409, "simulator_off")

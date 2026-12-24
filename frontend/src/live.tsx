@@ -31,8 +31,11 @@ export interface Datapoint extends Reading {
 
 export interface DriverInfo {
   id: number;
+  type: 'knx' | 'simulator';
   name: string;
   state: 'connecting' | 'connected' | 'disconnected';
+  /** Why there is no connection, as a code of the `error` texts. */
+  error: string | null;
 }
 
 export interface LiveState {

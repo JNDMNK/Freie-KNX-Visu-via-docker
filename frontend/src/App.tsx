@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type SessionState } from './api';
 import { ErrorText } from './errors';
-import { LiveProvider } from './live';
+import { LiveProvider, useLive } from './live';
 import { AccountForm } from './views/AccountForm';
+import { KnxCard } from './views/KnxCard';
+import { KnxDatapointsCard } from './views/KnxDatapointsCard';
+import { MonitorCard } from './views/MonitorCard';
 import { PanelTestCard } from './views/PanelTestCard';
 import { SimulatorCard } from './views/SimulatorCard';
 import { UpdateCard } from './views/UpdateCard';
@@ -76,8 +79,12 @@ interface HomeProps {
   onLogout: () => void;
 }
 
+const TABS = ['knx', 'simulator', 'system'] as const;
+type Tab = (typeof TABS)[number];
+
 function Home({ user, onLogout }: HomeProps) {
   const { t } = useTranslation();
+  const { online } = useLive();
   return (
     <>
       <header>
@@ -86,15 +93,51 @@ function Home({ user, onLogout }: HomeProps) {
           {t('home.logout')}
         </button>
       </header>
+      {!online && <p className="notice offline">{t('live.offline')}</p>}
+      {user.role === 'admin' ? (
+        <Admin />
+      ) : (
+        <main className="cards">
+          <p>{t('home.noRights')}</p>
+        </main>
+      )}
+    </>
+  );
+}
+
+function Admin() {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<Tab>('knx');
+  const [saves, setSaves] = useState(0);
+  return (
+    <>
+      <nav aria-label={t('tabs.label')}>
+        {TABS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="quiet"
+            aria-current={tab === name ? 'page' : undefined}
+            onClick={() => setTab(name)}
+          >
+            {t(`tabs.${name}`)}
+          </button>
+        ))}
+      </nav>
       <main className="cards">
-        {user.role === 'admin' ? (
+        {tab === 'knx' && (
           <>
-            <SimulatorCard />
+            <KnxCard onSaved={() => setSaves((count) => count + 1)} />
+            <KnxDatapointsCard version={saves} />
+            <MonitorCard />
+          </>
+        )}
+        {tab === 'simulator' && <SimulatorCard />}
+        {tab === 'system' && (
+          <>
             <PanelTestCard />
             <UpdateCard />
           </>
-        ) : (
-          <p>{t('home.noRights')}</p>
         )}
       </main>
     </>

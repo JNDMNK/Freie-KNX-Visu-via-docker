@@ -17,18 +17,28 @@ export default defineConfig({
     trace: 'off',
     launchOptions: existsSync(sandboxBrowser) ? { executablePath: sandboxBrowser } : {},
   },
-  webServer: {
-    // A fresh data folder per run: the tests start with the first-run setup.
-    command: `rm -rf ../.e2e-data && KNXVISU_DATA_DIR=../.e2e-data uv run --project ../backend uvicorn --app-dir ../backend --factory app.main:create_app --port ${PORT} --no-proxy-headers`,
-    url: `http://127.0.0.1:${PORT}/api/health`,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      // A fresh data folder per run: the tests start with the first-run setup.
+      command: `rm -rf ../.e2e-data && KNXVISU_DATA_DIR=../.e2e-data uv run --project ../backend uvicorn --app-dir ../backend --factory app.main:create_app --port ${PORT} --no-proxy-headers`,
+      url: `http://127.0.0.1:${PORT}/api/health`,
+      reuseExistingServer: false,
+    },
+    // A KNX gateway to connect to.
+    { command: 'cd ../backend && exec uv run python -m tests.fake_gateway 36710' },
+  ],
   projects: [
     { name: 'setup', testMatch: 'setup.spec.ts', use: devices['Desktop Chrome'] },
     {
       name: 'live',
       testMatch: 'live.spec.ts',
       dependencies: ['setup'],
+      use: devices['Desktop Chrome'],
+    },
+    {
+      name: 'knx',
+      testMatch: 'knx.spec.ts',
+      dependencies: ['live'],
       use: devices['Desktop Chrome'],
     },
     {

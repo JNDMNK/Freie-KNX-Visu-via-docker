@@ -46,7 +46,7 @@ const status: Datapoint = {
 };
 const snapshot = {
   type: 'snapshot',
-  drivers: [{ id: 1, name: 'Simulator', state: 'connected' }],
+  drivers: [{ id: 1, type: 'simulator', name: 'Simulator', state: 'connected', error: null }],
   datapoints: [command, status],
 };
 

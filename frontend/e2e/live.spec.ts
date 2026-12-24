@@ -1,19 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
-
-async function signIn(page: Page) {
-  await page.goto('/');
-  await page.getByLabel('Benutzername').fill('Jan');
-  await page.getByLabel('Passwort').fill('ein langer Testsatz');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await expect(page.getByRole('heading', { name: 'Simulator' })).toBeVisible();
-}
-
-const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
+import { expect, test } from '@playwright/test';
+import { row, signIn } from './session';
 
 test('two browsers show the same live status', async ({ page, browser }) => {
   const second = await (await browser.newContext()).newPage();
-  await signIn(page);
-  await signIn(second);
+  await signIn(page, 'Simulator');
+  await signIn(second, 'Simulator');
   const pages = [page, second];
 
   await page.getByLabel('Simulator einschalten').click();
