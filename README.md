@@ -8,13 +8,28 @@ auf Unraid, und wird komplett im Browser eingerichtet.
 
 ## Starten
 
+### Unraid
+
+1. In Unraid oben rechts das Terminal öffnen und die Vorlage laden:
+
+   ```sh
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-knx-visu.xml https://raw.githubusercontent.com/JNDMNK/Freie-KNX-Visu-via-docker/main/unraid/knx-visu.xml
+   ```
+
+2. Unter „Docker“ auf „Add Container“ klicken und bei „Template“ den Eintrag `knx-visu` wählen.
+3. Auf „Apply“ klicken und danach die WebUI öffnen.
+
+Die Vorlage nutzt bis Version 1.0.0 das Image `edge`, also den aktuellen Entwicklungsstand.
+
+### Anderes Docker-System
+
 ```sh
 docker run -d --name knx-visu --restart unless-stopped \
-  -p 8080:8080 -v /mnt/user/appdata/knx-visu:/data \
+  -p 3004:3004 -v /mnt/user/appdata/knx-visu:/data \
   ghcr.io/jndmnk/freie-knx-visu-via-docker:latest
 ```
 
-Danach `http://<IP-des-Servers>:8080` öffnen und das Admin-Konto anlegen. Das geht aus
+Danach `http://<IP-des-Servers>:3004` öffnen und das Admin-Konto anlegen. Das geht aus
 Sicherheitsgründen nur direkt im Heimnetz, nicht über einen Reverse Proxy.
 
 Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
@@ -24,7 +39,7 @@ Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
 | --- | --- | --- |
 | `PUID`, `PGID` | `99`, `100` | Benutzer und Gruppe, denen die Daten gehören |
 | `TZ` | `Europe/Berlin` | Zeitzone |
-| `PORT` | `8080` | Port im Container, nur bei Host-Netzwerk nötig |
+| `PORT` | `3004` | Port im Container, nur bei Host-Netzwerk nötig |
 | `KNXVISU_TRUSTED_PROXIES` | leer | IP des Reverse Proxy, bis dessen Einrichtung in der Oberfläche fertig ist |
 
 ## Weitere Themen

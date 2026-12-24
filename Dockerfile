@@ -36,12 +36,12 @@ ENV PATH=/opt/knx-visu/backend/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     KNXVISU_DATA_DIR=/data \
-    PORT=8080 \
+    PORT=3004 \
     PUID=99 \
     PGID=100 \
     TZ=Europe/Berlin
 VOLUME /data
-EXPOSE 8080
+EXPOSE 3004
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["python", "-c", "import os, urllib.request as r; r.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/api/health', timeout=4)"]
 ENTRYPOINT ["entrypoint.sh"]

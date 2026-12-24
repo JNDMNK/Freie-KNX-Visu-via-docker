@@ -154,7 +154,7 @@ def test_cross_site_requests_are_refused(make_client: MakeClient) -> None:
     foreign = make_client().post("/api/setup", json=body, headers={"Origin": "http://evil.test"})
     assert foreign.json() == {"detail": "wrong_origin"}
     same = make_client().post(
-        "/api/setup", json=body, headers={"Origin": "http://192.168.1.10:8080"}
+        "/api/setup", json=body, headers={"Origin": "http://192.168.1.10:3004"}
     )
     assert same.status_code == 201
 

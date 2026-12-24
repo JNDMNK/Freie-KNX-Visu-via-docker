@@ -3,7 +3,7 @@
 Die Testseite prüft, was der Browser des G1 kann. Davon hängt ab, wie der Panel-Modus gebaut wird.
 
 1. Im Gira Projekt Assistenten beim X1 die Funktion „URL-Aufruf“ anlegen.
-2. Als Adresse `http://<IP-des-Servers>:8080/panel/test` eintragen und das Projekt übertragen.
+2. Als Adresse `http://<IP-des-Servers>:3004/panel/test` eintragen und das Projekt übertragen.
 3. Die Seite auf dem G1 öffnen und auf das Feld „Bitte hier tippen“ tippen.
 4. Oben muss „OK: alle Prüfungen bestanden“ stehen.
 5. Die Seite ein paar Minuten offen lassen. „Seite offen seit“ zeigt, ob der G1 sie von selbst schließt.

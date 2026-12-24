@@ -44,13 +44,13 @@ cd frontend
 npm ci
 npm run lint && npm run build && npm test
 npm run e2e        # needs `npm run build` first, starts its own backend on port 8099
-npm run dev        # expects a backend on port 8080
+npm run dev        # expects a backend on port 3004
 
 docker build -t knx-visu:test . && docker/smoke-test.sh knx-visu:test
 ```
 
 Backend for development:
-`KNXVISU_DATA_DIR=../data uv run uvicorn --factory app.main:create_app --port 8080 --reload`
+`KNXVISU_DATA_DIR=../data uv run uvicorn --factory app.main:create_app --port 3004 --reload`
 
 ## Database
 

@@ -40,7 +40,7 @@ def make_client(app: FastAPI) -> Iterator[MakeClient]:
     with TestClient(app):
 
         def make(ip: str = "192.168.1.20", csrf: bool = True) -> TestClient:
-            client = TestClient(app, base_url="http://192.168.1.10:8080", client=(ip, 50000))
+            client = TestClient(app, base_url="http://192.168.1.10:3004", client=(ip, 50000))
             if csrf:
                 client.headers["X-KNX-Visu"] = "1"
             return client
