@@ -2,9 +2,12 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app import db as db_module
 from app.config import Settings
@@ -61,3 +64,19 @@ def test_backup_never_leaves_a_half_written_file(tmp_path: Path) -> None:
         raw.commit()
     db_module.backup_database(source, tmp_path / "out" / "b.db")
     assert [p.name for p in (tmp_path / "out").iterdir()] == ["b.db"]
+
+
+def test_first_release_upgrades_with_a_backup(settings: Settings) -> None:
+    settings.data_dir.mkdir()
+    engine = make_engine(settings.database_path)
+    config = Config(str(db_module.ALEMBIC_INI))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0001")
+        connection.execute(text("INSERT INTO setting VALUES ('probe', '{}')"))
+    backup = migrate(settings, engine)
+    assert backup is not None
+    assert backup.name.endswith("-0001.db")
+    with engine.connect() as connection:
+        assert connection.scalar(text("SELECT key FROM setting")) == "probe"
+        assert connection.scalar(text("SELECT count(*) FROM datapoint")) == 0

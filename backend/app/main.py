@@ -9,10 +9,12 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from . import update_check
-from .api import admin, auth
+from .api import admin, auth, live
 from .config import Settings, load_settings
 from .db import make_engine, migrate
 from .deps import DbDep
+from .driver_setup import start_enabled
+from .live import LiveHub
 from .middleware import guard
 from .panel.routes import PANEL_DIR
 from .panel.routes import router as panel_router
@@ -32,12 +34,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     engine = make_engine(settings.database_path)
+    hub = LiveHub()
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         backup = migrate(settings, engine)
         if backup:
             log.info("Database migrated, backup kept as %s", backup.name)
+        await start_enabled(engine, hub)
         task = (
             asyncio.create_task(update_check.run_forever(engine))
             if settings.update_check_loop
@@ -48,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        await hub.stop()
         engine.dispose()
 
     app = FastAPI(
@@ -60,11 +65,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.engine = engine
+    app.state.live = hub
+    app.state.driver_lock = asyncio.Lock()
     app.state.login_limiter = LoginLimiter(max_failures=5)
     app.state.login_ip_limiter = LoginLimiter(max_failures=30)
     app.middleware("http")(guard)
 
-    for router in (health_router, auth.router, admin.router):
+    for router in (health_router, auth.router, admin.router, live.router):
         app.include_router(router, prefix="/api")
     app.include_router(panel_router, prefix="/panel")
     app.mount("/panel/static", StaticFiles(directory=PANEL_DIR / "static"))

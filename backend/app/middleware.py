@@ -1,8 +1,9 @@
 from collections.abc import Awaitable, Callable
-from urllib.parse import urlsplit
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
+
+from .network import is_same_origin
 
 type Next = Callable[[Request], Awaitable[Response]]
 
@@ -31,8 +32,7 @@ def _reject_unsafe(request: Request) -> Response | None:
 
     # Another site can send neither a foreign Origin that matches nor, without a
     # CORS permission that we never give, a custom header.
-    origin = request.headers.get("origin")
-    if origin is not None and urlsplit(origin).hostname != request.url.hostname:
+    if not is_same_origin(request):
         return _refuse(403, "wrong_origin")
     if request.url.path.startswith("/api/") and CSRF_HEADER not in request.headers:
         return _refuse(403, "missing_csrf_header")

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session as DbSession
 from ..deps import (
     ClientDep,
     DbDep,
+    HubDep,
     OptionalSessionDep,
     SettingsDep,
     cookie_name,
@@ -133,10 +134,14 @@ def login(
 
 
 @router.post("/logout", status_code=204)
-def logout(response: Response, session: OptionalSessionDep, client: ClientDep, db: DbDep) -> None:
+async def logout(
+    response: Response, session: OptionalSessionDep, client: ClientDep, db: DbDep, hub: HubDep
+) -> None:
     if session is not None:
+        key = session.token_hash
         db.delete(session)
         db.commit()
+        hub.end_session(key)
     response.delete_cookie(
         cookie_name(client), path="/", secure=client.is_https, httponly=True, samesite="lax"
     )

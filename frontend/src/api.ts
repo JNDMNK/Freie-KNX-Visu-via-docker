@@ -25,6 +25,8 @@ export interface PanelTest {
   last_seen_at: string;
 }
 
+export type SimulatorAction = 'interrupt' | 'restore' | 'wall_switch';
+
 export class ApiError extends Error {
   constructor(
     readonly code: string,
@@ -69,5 +71,10 @@ export const api = {
   updates: () => request<UpdateStatus>('GET', '/admin/updates'),
   checkUpdates: () => request<UpdateStatus>('POST', '/admin/updates/check'),
   setUpdateCheck: (enabled: boolean) => request<UpdateStatus>('PUT', '/admin/updates', { enabled }),
+  simulator: () => request<{ enabled: boolean }>('GET', '/admin/simulator'),
+  setSimulator: (enabled: boolean) =>
+    request<{ enabled: boolean }>('PUT', '/admin/simulator', { enabled }),
+  simulatorAction: (action: SimulatorAction) =>
+    request<void>('POST', '/admin/simulator/action', { action }),
   panelTests: () => request<PanelTest[]>('GET', '/admin/panel-tests'),
 };

@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session as DbSession
 
 from .config import Settings
+from .live import LiveHub
 from .models import Session, User
 from .network import Client, identify_client
 from .security import find_session
@@ -30,6 +31,12 @@ def get_db(request: Request) -> Iterator[DbSession]:
         yield db
 
 
+def get_hub(request: Request) -> LiveHub:
+    hub: LiveHub = request.app.state.live
+    return hub
+
+
+HubDep = Annotated[LiveHub, Depends(get_hub)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DbDep = Annotated[DbSession, Depends(get_db)]
 

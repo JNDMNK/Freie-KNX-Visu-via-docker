@@ -1,14 +1,17 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 import httpx
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from .. import update_check
-from ..deps import DbDep, SettingsDep, get_admin
+from ..deps import DbDep, HubDep, SettingsDep, get_admin
+from ..driver_setup import find_simulator, set_simulator_enabled
+from ..drivers.base import DriverError
+from ..drivers.simulator import SimulatorDriver
 from ..models import PanelTestResult
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(get_admin)])
@@ -28,6 +31,14 @@ class UpdateStatus(BaseModel):
 
 class UpdateConfig(BaseModel):
     enabled: bool
+
+
+class SimulatorState(BaseModel):
+    enabled: bool
+
+
+class SimulatorAction(BaseModel):
+    action: Literal["interrupt", "restore", "wall_switch"]
 
 
 class PanelTestOut(BaseModel):
@@ -82,3 +93,37 @@ async def check_updates(request: Request, db: DbDep, settings: SettingsDep) -> U
 def read_panel_tests(db: DbDep) -> list[PanelTestOut]:
     rows = db.scalars(select(PanelTestResult).order_by(PanelTestResult.last_seen_at.desc()))
     return [PanelTestOut.model_validate(row, from_attributes=True) for row in rows]
+
+
+@router.get("/simulator")
+def read_simulator(db: DbDep) -> SimulatorState:
+    instance = find_simulator(db)
+    return SimulatorState(enabled=instance is not None and instance.enabled)
+
+
+@router.put("/simulator")
+async def configure_simulator(
+    body: SimulatorState, request: Request, db: DbDep, hub: HubDep
+) -> SimulatorState:
+    async with request.app.state.driver_lock:
+        await set_simulator_enabled(db, hub, body.enabled)
+    return body
+
+
+@router.post("/simulator/action", status_code=204)
+async def run_simulator_action(body: SimulatorAction, db: DbDep, hub: HubDep) -> None:
+    """Things that happen in the house without the app."""
+    instance = find_simulator(db)
+    driver = hub.driver(instance.id) if instance else None
+    if not isinstance(driver, SimulatorDriver):
+        raise HTTPException(409, "simulator_off")
+    match body.action:
+        case "interrupt":
+            driver.interrupt()
+        case "restore":
+            driver.restore()
+        case "wall_switch":
+            try:
+                driver.press_wall_switch()
+            except DriverError:
+                raise HTTPException(409, "not_connected") from None

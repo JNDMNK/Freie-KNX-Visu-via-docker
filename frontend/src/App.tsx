@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type SessionState } from './api';
 import { ErrorText } from './errors';
+import { LiveProvider } from './live';
 import { AccountForm } from './views/AccountForm';
 import { PanelTestCard } from './views/PanelTestCard';
+import { SimulatorCard } from './views/SimulatorCard';
 import { UpdateCard } from './views/UpdateCard';
 
 // AGPL section 13: everyone who uses the app over the network gets the source.
@@ -46,7 +48,11 @@ export function App() {
       </main>
     );
   } else if (state?.user) {
-    content = <Home user={state.user} onLogout={() => void logout()} />;
+    content = (
+      <LiveProvider onSignedOut={() => void load()}>
+        <Home user={state.user} onLogout={() => void logout()} />
+      </LiveProvider>
+    );
   } else if (state) {
     const mode = state.setup_required ? 'setup' : 'login';
     content = <AccountForm key={mode} mode={mode} onDone={setState} />;
@@ -83,6 +89,7 @@ function Home({ user, onLogout }: HomeProps) {
       <main className="cards">
         {user.role === 'admin' ? (
           <>
+            <SimulatorCard />
             <PanelTestCard />
             <UpdateCard />
           </>

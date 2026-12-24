@@ -18,3 +18,7 @@ export function formatDate(value: string): string {
     timeStyle: 'short',
   });
 }
+
+export function formatNumber(value: number): string {
+  return value.toLocaleString(i18next.language, { maximumFractionDigits: 1 });
+}

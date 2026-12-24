@@ -14,16 +14,22 @@ Setup must work without programming knowledge and without editing configuration 
 
 ## Architecture
 
-- `backend/app`: FastAPI, one process. It will own the single bus connection and all live values.
+- `backend/app`: FastAPI, one process. It owns the bus connections and all live values.
   - `config.py`: process settings from the environment. User settings belong in the database.
   - `deps.py`: sessions and access. Every protected route uses one of these dependencies.
   - `network.py`: who is calling. Forwarded headers count only from trusted proxies.
   - `middleware.py`: body limit, CSRF check, security headers.
+  - `drivers/`: `base.py` is the contract, `simulator.py` the first driver. See `docs/treiber.md`.
+  - `driver_setup.py`: starts the drivers configured in the database.
+  - `live.py`: the hub with all readings. Memory only, event loop only. Only drivers change a reading.
+  - `access.py`: which datapoints a user may see and operate. Nothing else decides this.
+  - `api/live.py`: WebSocket `/api/live`. Values out, commands in, session checked again on every
+    command and heartbeat.
   - `panel/`: server-rendered pages for old wall panels, separate from React.
-- `frontend/`: React, TypeScript, Vite. Floor plan editor will use SVG.
+- `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection. Floor plan editor will use SVG.
 - `/data`: database and backups. Nothing else is persistent.
 
-Planned rules that later milestones must keep:
+Rules that every milestone must keep:
 
 - A device exists once and binds to neutral data points, never to group addresses.
 - Write and status addresses are separate. Never show a sent value as the status.

@@ -2,6 +2,7 @@
 
 import ipaddress
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from starlette.requests import HTTPConnection
 
@@ -60,6 +61,12 @@ def _parse(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         return address.ipv4_mapped
     return address
+
+
+def is_same_origin(connection: HTTPConnection) -> bool:
+    """False when another website caused the request. Programs send no Origin at all."""
+    origin = connection.headers.get("origin")
+    return origin is None or urlsplit(origin).hostname == connection.url.hostname
 
 
 def identify_client(connection: HTTPConnection, settings: Settings) -> Client:
