@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=$BUILDPLATFORM node:26.9.0-trixie-slim AS frontend
+FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim AS frontend
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -9,20 +9,20 @@ RUN npx vite build
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-FROM python:3.14.9-slim-trixie AS backend
+FROM python:3.15.2-slim-trixie AS backend
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /opt/knx-visu/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --compile-bytecode --no-python-downloads
 
 # A separate GPL-2.0-only program with its own environment, see importer/README.md.
-FROM python:3.14.9-slim-trixie AS importer
+FROM python:3.15.2-slim-trixie AS importer
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /opt/knx-visu/importer
 COPY importer/pyproject.toml importer/uv.lock ./
 RUN uv sync --locked --no-dev --compile-bytecode --no-python-downloads
 
-FROM python:3.14.9-slim-trixie
+FROM python:3.15.2-slim-trixie
 # The weekly workflow changes this file when a rebuild fixes vulnerabilities.
 COPY docker/base-refresh.txt /opt/knx-visu/
 # Security fixes that Debian released after the base image was built. pip is not needed.
