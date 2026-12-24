@@ -3,6 +3,11 @@
 !backend/alembic.ini
 !backend/pyproject.toml
 !backend/uv.lock
+!importer/knx_project_export.py
+!importer/pyproject.toml
+!importer/uv.lock
+!importer/README.md
+!importer/LICENSE
 !frontend/src
 !frontend/public
 !frontend/index.html

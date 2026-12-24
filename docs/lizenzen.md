@@ -17,6 +17,6 @@ die unveränderte Version. Diese Seite ist keine Rechtsberatung.
 ## Projektimport
 
 `xknxproject` steht unter GPL-2.0-only und darf nicht mit AGPL-3.0-Code zu einem Programm verbunden
-werden. Der Projektimport wird deshalb ein eigenständiges Programm unter GPL-2.0-only, mit eigener
-Python-Umgebung. Die App startet es und liest danach eine einfache JSON-Datei. Beide Programme liegen nur
-nebeneinander im selben Image.
+werden. Das Lesen von `.knxproj` übernimmt deshalb ein eigenständiges Programm unter GPL-2.0-only im Ordner
+[`importer`](../importer), mit eigener Python-Umgebung. Die App startet es und liest danach eine einfache
+JSON-Ausgabe. Beide Programme liegen nur nebeneinander im selben Image.

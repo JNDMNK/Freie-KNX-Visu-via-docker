@@ -89,6 +89,35 @@ export interface KnxDatapoint extends KnxDatapointInput {
   id: number;
 }
 
+export interface ImportAddress {
+  address: string;
+  name: string;
+  dpt: string | null;
+}
+
+export interface ImportPreview {
+  token: string;
+  project_name: string;
+  addresses: number;
+  new: ImportAddress[];
+  changed: { subject: string; field: 'name' | 'dpt'; old: string; new: string }[];
+  /** In the app, but no longer in the project. */
+  missing: ImportAddress[];
+  /** Without a data type the app can use. */
+  open: ImportAddress[];
+  spaces: string[];
+  new_spaces: string[];
+  missing_spaces: string[];
+  functions: number;
+}
+
+export interface ImportStatus {
+  file_name: string | null;
+  imported_at: string | null;
+  missing: ImportAddress[];
+  open: ImportAddress[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly code: string,
@@ -100,16 +129,23 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> {
   let response: Response;
+  const isFile = body instanceof File;
   try {
     response = await fetch(`/api${path}`, {
       method,
       headers: {
         'X-KNX-Visu': '1', // proves the request comes from this app, see middleware.py
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined || isFile ? {} : { 'Content-Type': 'application/json' }),
+        ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError('network');
@@ -151,5 +187,16 @@ export const api = {
   changeKnxDatapoint: (id: number, input: KnxDatapointInput) =>
     request<KnxDatapoint>('PUT', `/admin/knx/datapoints/${id}`, input),
   deleteKnxDatapoint: (id: number) => request<void>('DELETE', `/admin/knx/datapoints/${id}`),
+  importStatus: () => request<ImportStatus>('GET', '/admin/knx/import'),
+  uploadProject: (file: File, password: string) =>
+    request<ImportPreview>(
+      'POST',
+      `/admin/knx/import?file_name=${encodeURIComponent(file.name)}`,
+      file,
+      password ? { 'X-Project-Password': encodeURIComponent(password) } : {},
+    ),
+  applyImport: (token: string) =>
+    request<ImportStatus>('POST', '/admin/knx/import/apply', { token }),
+  discardImport: () => request<void>('DELETE', '/admin/knx/import'),
   panelTests: () => request<PanelTest[]>('GET', '/admin/panel-tests'),
 };

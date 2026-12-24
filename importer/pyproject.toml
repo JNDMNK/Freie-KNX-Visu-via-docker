@@ -1,0 +1,10 @@
+[project]
+name = "knx-project-export"
+version = "0"
+description = "Turns an ETS project into a simple JSON file"
+requires-python = "==3.14.*"
+license = "GPL-2.0-only"
+dependencies = ["xknxproject>=3.12.0"]
+
+[tool.uv]
+package = false

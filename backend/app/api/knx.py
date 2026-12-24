@@ -250,14 +250,18 @@ def _find(instance: DriverInstance, datapoint_id: int) -> Datapoint:
     raise HTTPException(404, "not_found")
 
 
-def _instance(db: DbSession) -> DriverInstance:
+def knx_instance(db: DbSession) -> DriverInstance:
+    """Datapoints may come before the connection is set up, so this creates it switched off."""
     instance = find_driver(db, "knx")
     if instance is None:
-        raise HTTPException(409, "knx_not_set_up")
+        config = KnxSettings(mode="tunnel_udp").model_dump(mode="json")
+        instance = DriverInstance(type="knx", name="KNX", config=config, enabled=False)
+        db.add(instance)
+        db.flush()
     return instance
 
 
-def _publish(db: DbSession, hub: LiveHub, instance: DriverInstance) -> None:
+def publish(db: DbSession, hub: LiveHub, instance: DriverInstance) -> None:
     db.commit()
     hub.update_points(instance.id, points_of(instance))
 
@@ -273,11 +277,11 @@ async def add_datapoint(
     body: DatapointIn, request: Request, db: DbDep, hub: HubDep
 ) -> DatapointOut:
     async with request.app.state.driver_lock:
-        instance = _instance(db)
+        instance = knx_instance(db)
         point = Datapoint()
         _fill(point, body, instance)
         instance.datapoints.append(point)
-        _publish(db, hub, instance)
+        publish(db, hub, instance)
         return _out(point)
 
 
@@ -286,16 +290,16 @@ async def change_datapoint(
     datapoint_id: int, body: DatapointIn, request: Request, db: DbDep, hub: HubDep
 ) -> DatapointOut:
     async with request.app.state.driver_lock:
-        instance = _instance(db)
+        instance = knx_instance(db)
         point = _find(instance, datapoint_id)
         _fill(point, body, instance)
-        _publish(db, hub, instance)
+        publish(db, hub, instance)
         return _out(point)
 
 
 @router.delete("/datapoints/{datapoint_id}", status_code=204)
 async def delete_datapoint(datapoint_id: int, request: Request, db: DbDep, hub: HubDep) -> None:
     async with request.app.state.driver_lock:
-        instance = _instance(db)
+        instance = knx_instance(db)
         instance.datapoints.remove(_find(instance, datapoint_id))
-        _publish(db, hub, instance)
+        publish(db, hub, instance)

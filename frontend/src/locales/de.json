@@ -143,7 +143,6 @@
     "intro": "Jede Gruppenadresse ist ein Datenpunkt. Befehl und Status sind getrennte Adressen.",
     "add": "Datenpunkt anlegen",
     "empty": "Noch keine Datenpunkte angelegt.",
-    "notConnected": "Die Datenpunkte erscheinen, sobald die KNX-Verbindung eingeschaltet ist.",
     "name": "Name",
     "address": "Gruppenadresse",
     "dpt": "Datenpunkttyp",
@@ -155,7 +154,11 @@
     },
     "save": "Speichern",
     "cancel": "Abbrechen",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "filter": "Nach Name oder Adresse suchen",
+    "open": "Adressen ohne nutzbaren Datenpunkttyp",
+    "openHint": "Diese Adressen stehen im Projekt, haben aber keinen Typ, den die App kennt. Wähle eine aus, um den Typ zu ergänzen.",
+    "missing": "Nicht mehr im ETS-Projekt"
   },
   "dpt": {
     "1_001": "Schalten",
@@ -193,6 +196,28 @@
     "value": "Wert",
     "raw": "Rohdaten"
   },
+  "import": {
+    "title": "ETS-Projekt importieren",
+    "intro": "Lade das Projekt (.knxproj) hoch oder den Export der Gruppenadressen (XML oder CSV). Vor der Übernahme siehst du eine Vorschau.",
+    "last": "Zuletzt importiert: {{file}} am {{date}}",
+    "file": "Datei",
+    "password": "Projektpasswort (falls vorhanden)",
+    "upload": "Datei prüfen",
+    "reading": "Datei wird gelesen …",
+    "summary": "{{addresses}} Gruppenadressen, {{spaces}} Räume und Gebäudeteile, {{functions}} Funktionen",
+    "new": "Neue Datenpunkte",
+    "changed": "Im Projekt geändert",
+    "missing": "Nicht mehr im Projekt, bleiben erhalten",
+    "open": "Ohne nutzbaren Datenpunkttyp",
+    "spaces": "Gebäudestruktur",
+    "missingSpaces": "Räume, die im Projekt fehlen, bleiben erhalten",
+    "kept": "Es wird nichts gelöscht. Namen, die du in der App geändert hast, bleiben.",
+    "apply": "Übernehmen",
+    "cancel": "Abbrechen"
+  },
+  "common": {
+    "more": "und {{count}} weitere"
+  },
   "error": {
     "invalid_credentials": "Benutzername oder Passwort ist falsch.",
     "too_many_attempts": "Zu viele Versuche. Bitte warte {{minutes}} Minuten.",
@@ -226,11 +251,16 @@
     "knx_connection_lost": "Die Verbindung ist abgebrochen. Die App verbindet sich von selbst neu.",
     "knx_search_failed": "Die Suche war nicht möglich. Trage die IP-Adresse von Hand ein.",
     "knx_failed": "Die KNX-Verbindung ist fehlgeschlagen.",
-    "knx_not_set_up": "Richte zuerst die KNX-Verbindung ein.",
     "invalid_address": "Das ist keine gültige Gruppenadresse. Beispiel: 1/0/1",
     "address_in_use": "Diese Gruppenadresse ist schon angelegt.",
     "dpt_unsupported": "Diesen Datenpunkttyp kennt die App noch nicht. Beispiel: 1.001",
     "datapoint_unused": "Wähle, ob der Datenpunkt einen Status zeigt oder Befehle sendet.",
+    "project_unreadable": "Diese Datei ist kein lesbares ETS-Projekt und kein Export der Gruppenadressen.",
+    "project_password_needed": "Das Projekt ist geschützt. Bitte gib das Projektpasswort ein.",
+    "project_password_wrong": "Das Projektpasswort ist falsch.",
+    "project_too_large": "Das Projekt ist zu groß. Exportiere stattdessen nur die Gruppenadressen als XML.",
+    "import_expired": "Diese Vorschau gilt nicht mehr. Bitte lade die Datei noch einmal hoch.",
+    "body_too_large": "Die Datei ist zu groß.",
     "network": "Der Server ist nicht erreichbar.",
     "unknown": "Das hat nicht geklappt. Bitte versuche es erneut."
   }

@@ -29,6 +29,8 @@ Setup must work without programming knowledge and without editing configuration 
   - `api/live.py`: WebSocket `/api/live`. Values out, commands in, session checked again on every
     command and heartbeat.
   - `panel/`: server-rendered pages for old wall panels, separate from React.
+  - `knx_project.py`: reads uploads, starts the importer for `.knxproj`. `knx_import.py`: compares and takes over.
+- `importer/`: separate GPL-2.0-only program for `.knxproj`, see its README. The only contact is its JSON output.
 - `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection. Floor plan editor will use SVG.
 - `/data`: database and backups. Nothing else is persistent.
 
@@ -46,9 +48,9 @@ Rules that every milestone must keep:
 
 ```sh
 cd backend
-uv sync
+uv sync && uv sync --project ../importer   # the tests run the importer
 uv run pytest
-uv run ruff format . && uv run ruff check . && uv run mypy
+uv run ruff format . ../importer && uv run ruff check . ../importer && uv run mypy
 
 cd frontend
 npm ci

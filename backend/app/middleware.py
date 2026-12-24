@@ -10,7 +10,11 @@ type Next = Callable[[Request], Awaitable[Response]]
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 MAX_BODY_BYTES = 64 * 1024
 # A key file from the ETS grows with the project.
-LARGER_BODIES = {"/api/admin/knx": 1_500_000, "/api/admin/knx/test": 1_500_000}
+LARGER_BODIES = {
+    "/api/admin/knx": 1_500_000,
+    "/api/admin/knx/test": 1_500_000,
+    "/api/admin/knx/import": 200_000_000,  # an ETS project
+}
 CSRF_HEADER = "x-knx-visu"
 
 APP_CSP = (

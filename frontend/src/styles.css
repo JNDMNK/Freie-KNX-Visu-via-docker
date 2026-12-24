@@ -294,6 +294,14 @@ nav [aria-current="page"] {
   text-underline-offset: 0.4em;
 }
 
+details ul {
+  max-height: 20rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
 .offline {
   margin: 1rem 1.5rem 0;
 }

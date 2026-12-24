@@ -28,7 +28,7 @@ function bestMode(gateway: Gateway): KnxMode {
   return gateway.tunnel_udp ? 'tunnel_udp' : 'routing';
 }
 
-export function KnxCard({ onSaved }: { onSaved: () => void }) {
+export function KnxCard() {
   const { t } = useTranslation();
   const { drivers } = useLive();
   const driver = drivers.find((candidate) => candidate.type === 'knx');
@@ -65,7 +65,6 @@ export function KnxCard({ onSaved }: { onSaved: () => void }) {
       const status = await api.saveKnx(input());
       setHasKeyring(status.has_keyring);
       if (status.settings) setForm(status.settings);
-      onSaved();
     });
   }
 

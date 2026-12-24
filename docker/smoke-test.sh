@@ -51,6 +51,10 @@ setup='{"username":"smoke","password":"smoke test password"}'
 expect "creates the admin" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/api/setup" \
     -H 'X-KNX-Visu: 1' -H 'Content-Type: application/json' -d "$setup")" "201"
 
+# Exit code 4 means that the program runs and refuses a file that is no project.
+expect "runs the project importer" "$(docker exec "$name" sh -c \
+    'cd /opt/knx-visu/importer; .venv/bin/python -I knx_project_export.py LICENSE </dev/null; echo $?')" "4"
+
 begin=$(date +%s)
 docker stop -t 10 "$name" >/dev/null
 expect "stops cleanly" "$(docker inspect -f '{{.State.ExitCode}}' "$name")" "0"

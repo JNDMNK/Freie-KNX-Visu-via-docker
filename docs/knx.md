@@ -37,6 +37,24 @@ kann.
 
 Fehlt noch: Farben, Datum und Uhrzeit und relatives Dimmen (3.007).
 
+## ETS-Projekt importieren
+
+Unter „ETS-Projekt importieren“ das Projekt (`.knxproj`, auch mit Passwort) oder den Export der
+Gruppenadressen (XML oder CSV) hochladen. Das Projekt enthält am meisten: Räume und Funktionen stehen nur
+dort, Datenpunkttypen auch im XML.
+
+Vor der Übernahme zeigt die App eine Vorschau. Ob eine Adresse einen Status meldet oder Befehle annimmt,
+leitet sie aus den Funktionen, Namen und Flags ab. Das lässt sich bei jedem Datenpunkt ändern.
+
+Beim erneuten Import gilt:
+
+- Neue Adressen kommen dazu, gelöscht wird nichts.
+- Namen und Typen ändern sich nur, wenn sie sich seit dem letzten Import im Projekt geändert haben.
+- Adressen, die im Projekt fehlen, bleiben erhalten und sind markiert.
+- Einen Datenpunkt, den du in der App gelöscht hast, legt der Import nicht wieder an.
+
+Die hochgeladene Datei und das Passwort werden nicht gespeichert.
+
 ## Wenn die Verbindung abbricht
 
 Die App verbindet sich von selbst neu und liest danach alle Statusadressen, höchstens zehn pro Sekunde. In

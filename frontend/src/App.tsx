@@ -4,6 +4,7 @@ import { api, type SessionState } from './api';
 import { ErrorText } from './errors';
 import { LiveProvider, useLive } from './live';
 import { AccountForm } from './views/AccountForm';
+import { ImportCard } from './views/ImportCard';
 import { KnxCard } from './views/KnxCard';
 import { KnxDatapointsCard } from './views/KnxDatapointsCard';
 import { MonitorCard } from './views/MonitorCard';
@@ -108,7 +109,7 @@ function Home({ user, onLogout }: HomeProps) {
 function Admin() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('knx');
-  const [saves, setSaves] = useState(0);
+  const [imports, setImports] = useState(0);
   return (
     <>
       <nav aria-label={t('tabs.label')}>
@@ -127,8 +128,9 @@ function Admin() {
       <main className="cards">
         {tab === 'knx' && (
           <>
-            <KnxCard onSaved={() => setSaves((count) => count + 1)} />
-            <KnxDatapointsCard version={saves} />
+            <KnxCard />
+            <ImportCard onImported={() => setImports((count) => count + 1)} />
+            <KnxDatapointsCard version={imports} />
             <MonitorCard />
           </>
         )}

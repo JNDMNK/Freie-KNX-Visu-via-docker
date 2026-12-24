@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { expectNoSidewaysScrolling, row, signIn } from './session';
 
@@ -6,12 +8,18 @@ const card = (page: Page, name: string) => page.getByRole('region', { name });
 async function addDatapoint(page: Page, name: string, address: string, dpt: string, kind: string) {
   const datapoints = card(page, 'Datenpunkte');
   await datapoints.getByRole('button', { name: 'Datenpunkt anlegen' }).click();
-  await datapoints.getByLabel('Name').fill(name);
+  await datapoints.getByLabel('Name', { exact: true }).fill(name);
   await datapoints.getByLabel('Gruppenadresse').fill(address);
   await datapoints.getByLabel('Datenpunkttyp').fill(dpt);
   await datapoints.getByLabel('Verwendung').selectOption(kind);
   await datapoints.getByRole('button', { name: 'Speichern' }).click();
   await expect(row(page, name)).toBeVisible();
+}
+
+function sampleProject(target: string, password: string) {
+  const importer = resolve('../importer');
+  execFileSync(`${importer}/.venv/bin/python`, [`${importer}/tests/sample.py`, target, password]);
+  return target;
 }
 
 test('sets up a KNX connection and switches a light', async ({ page }) => {
@@ -46,4 +54,30 @@ test('sets up a KNX connection and switches a light', async ({ page }) => {
   await expectNoSidewaysScrolling(page);
   await connection.getByRole('button', { name: 'Trennen' }).click();
   await expect(connection.locator('.connection')).toHaveCount(0);
+});
+
+test('imports a protected ETS project after a preview', async ({ page }, testInfo) => {
+  await signIn(page, 'KNX');
+  const upload = card(page, 'ETS-Projekt importieren');
+  await upload
+    .getByLabel('Datei')
+    .setInputFiles(sampleProject(testInfo.outputPath('haus.knxproj'), 'geheim'));
+  await upload.getByRole('button', { name: 'Datei prüfen' }).click();
+  await expect(upload.getByRole('alert')).toContainText('Projektpasswort');
+  await upload.getByLabel('Projektpasswort').fill('geheim');
+  await upload.getByRole('button', { name: 'Datei prüfen' }).click();
+  await expect(upload).toContainText('Musterhaus');
+  await upload.getByText('Gebäudestruktur').click();
+  await expect(upload).toContainText('Haus / EG / Küche');
+  await upload.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(upload).toContainText('Zuletzt importiert: haus.knxproj');
+
+  // The type that is missing in the project can be added.
+  const datapoints = card(page, 'Datenpunkte');
+  await datapoints.getByText('Adressen ohne nutzbaren Datenpunkttyp').click();
+  await datapoints.getByRole('button', { name: /Ohne Typ/ }).click();
+  await datapoints.getByLabel('Datenpunkttyp').fill('5.001');
+  await datapoints.getByRole('button', { name: 'Speichern' }).click();
+  await expect(datapoints.getByRole('button', { name: '3/1/2 · 5.001' })).toBeVisible();
+  await expect(datapoints.getByText('Adressen ohne nutzbaren Datenpunkttyp')).toContainText('1');
 });

@@ -1,24 +1,16 @@
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../errors';
 import { formatNumber } from '../i18n';
 import { type Datapoint, useLive, type Value, type ValueType } from '../live';
 
 /** Raw view of all datapoints. Rooms and tiles with proper controls build on devices later. */
-interface Props {
-  datapoints: Datapoint[];
-  details?: (id: number) => ReactNode;
-}
-
-export function DatapointList({ datapoints, details }: Props) {
+export function DatapointList({ datapoints }: { datapoints: Datapoint[] }) {
   return (
     <ul className="datapoints">
       {datapoints.map((point) => (
         <li key={point.id}>
-          <div className="grow">
-            <span id={`point-${point.id}`}>{point.name}</span>
-            {details?.(point.id)}
-          </div>
+          <span id={`point-${point.id}`}>{point.name}</span>
           {point.writable && <Command point={point} />}
           {point.readable && <Status point={point} />}
         </li>
@@ -35,7 +27,7 @@ function useValueText(point: Datapoint): string {
   return value ?? '';
 }
 
-function Status({ point }: { point: Datapoint }) {
+export function Status({ point }: { point: Datapoint }) {
   const { t } = useTranslation();
   const { online } = useLive();
   const value = useValueText(point);
@@ -55,7 +47,7 @@ const BUTTONS: Partial<Record<ValueType, boolean[]>> = {
   trigger: [true],
 };
 
-function Command({ point }: { point: Datapoint }) {
+export function Command({ point }: { point: Datapoint }) {
   const { t } = useTranslation();
   const { write } = useLive();
   const [progress, setProgress] = useState<'idle' | 'sending' | 'sent'>('idle');

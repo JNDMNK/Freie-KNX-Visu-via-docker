@@ -26,8 +26,9 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run ruff format --check .
-      - run: uv run ruff check .
+      - run: uv sync --locked --project ../importer
+      - run: uv run ruff format --check . ../importer
+      - run: uv run ruff check . ../importer
       - run: uv run mypy
       - run: uv run pytest
 
@@ -74,6 +75,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: uv sync --locked --project ../backend
+      - run: uv sync --locked --project ../importer
       - run: npm run e2e
 
   image:
