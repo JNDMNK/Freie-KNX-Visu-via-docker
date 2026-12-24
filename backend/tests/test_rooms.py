@@ -252,3 +252,10 @@ def test_others_see_and_change_nothing(
         ("DELETE", "devices/1"),
     ):
         assert guest.request(method, f"/api/admin/{path}").status_code == 403
+
+
+def test_many_suggestions_fit_into_one_request(admin: TestClient) -> None:
+    admin.put("/api/admin/simulator", json={"enabled": True})
+    device = admin.get("/api/admin/suggestions").json()[0]
+    many = admin.post("/api/admin/devices", json=[{**device, "name": "x" * 100}] * 1000)
+    assert many.status_code == 201
