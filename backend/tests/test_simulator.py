@@ -29,6 +29,8 @@ class Recorder:
 
     def value_lost(self, address: str) -> None: ...
 
+    def value_absent(self, address: str) -> None: ...
+
     def value_reported(self, address: str, value: Value) -> None:
         self.values.append((address, value))
 

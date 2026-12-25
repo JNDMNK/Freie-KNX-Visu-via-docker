@@ -330,7 +330,8 @@ export interface MqttTopic {
   sample: string;
 }
 
-export interface MqttFound {
+/** A device that another system offers. */
+export interface FoundDevice {
   key: string;
   kind: string;
   name: string;
@@ -340,8 +341,26 @@ export interface MqttFound {
   known: boolean;
 }
 
+export interface ChosenDevice {
+  key: string;
+  name: string;
+  space_id: number | null;
+}
+
+export interface HomeAssistantInput {
+  url: string;
+  /** Left out: keep the stored one. */
+  token?: string;
+}
+
+export interface HomeAssistantStatus {
+  enabled: boolean;
+  url: string | null;
+  has_token: boolean;
+}
+
 export interface MqttSearch {
-  devices: MqttFound[];
+  devices: FoundDevice[];
   topics: MqttTopic[];
 }
 
@@ -602,8 +621,16 @@ export const api = {
   disconnectMqtt: () => request<MqttStatus>('DELETE', '/admin/mqtt'),
   testMqtt: (input: MqttInput) => request<void>('POST', '/admin/mqtt/test', input),
   searchMqtt: () => request<MqttSearch>('POST', '/admin/mqtt/search'),
-  takeMqtt: (chosen: { key: string; name: string; space_id: number | null }[]) =>
-    request<Device[]>('POST', '/admin/mqtt/devices', chosen),
+  takeMqtt: (chosen: ChosenDevice[]) => request<Device[]>('POST', '/admin/mqtt/devices', chosen),
+  homeAssistant: () => request<HomeAssistantStatus>('GET', '/admin/home-assistant'),
+  saveHomeAssistant: (input: HomeAssistantInput) =>
+    request<HomeAssistantStatus>('PUT', '/admin/home-assistant', input),
+  disconnectHomeAssistant: () => request<HomeAssistantStatus>('DELETE', '/admin/home-assistant'),
+  testHomeAssistant: (input: HomeAssistantInput) =>
+    request<void>('POST', '/admin/home-assistant/test', input),
+  searchHomeAssistant: () => request<FoundDevice[]>('POST', '/admin/home-assistant/search'),
+  takeHomeAssistant: (chosen: ChosenDevice[]) =>
+    request<Device[]>('POST', '/admin/home-assistant/devices', chosen),
   mqttDatapoints: () => request<MqttDatapoint[]>('GET', '/admin/mqtt/datapoints'),
   addMqttDatapoint: (input: MqttDatapointInput) =>
     request<MqttDatapoint>('POST', '/admin/mqtt/datapoints', input),

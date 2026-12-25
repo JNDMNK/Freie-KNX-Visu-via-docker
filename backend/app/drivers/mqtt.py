@@ -140,8 +140,10 @@ class MqttDriver(Driver):
             await client.publish(
                 point.options["topic"], encode(point, value), qos=1, timeout=WRITE_TIMEOUT
             )
-        except (aiomqtt.MqttError, ValueError) as error:
+        except (aiomqtt.MqttCodeError, ValueError) as error:
             raise DriverError("write_failed") from error
+        except aiomqtt.MqttError as error:
+            raise DriverError("write_unclear") from error
 
     async def _run(self) -> None:
         attempt = 0

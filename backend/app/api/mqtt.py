@@ -10,15 +10,15 @@ from sqlalchemy.orm import Session as DbSession
 
 from ..deps import DbDep, HubDep, announce_change, get_admin
 from ..driver_setup import find_driver, full_config, points_of, start_driver
-from ..drivers.base import BOOLEAN_TYPES, DatapointSpec, DriverError, ValueType
+from ..drivers.base import BOOLEAN_TYPES, DriverError, ValueType
 from ..drivers.mqtt import collect
 from ..drivers.mqtt_codec import MAX_PATH, MAX_TOPIC, VALUE_TYPES, address_of, check_topic
 from ..live import LiveHub
-from ..models import Datapoint, Device, DeviceBinding, DriverInstance
-from ..mqtt_discovery import TOPIC, Found, find_devices
+from ..models import Datapoint, DeviceBinding, DriverInstance
+from ..mqtt_discovery import TOPIC, find_devices
 from ..secret_box import SecretBox
+from .found import ChosenDevices, FoundOut, Name, found_out, take_devices
 from .home import DeviceOut
-from .rooms import DeviceIn, add_devices
 
 router = APIRouter(prefix="/admin/mqtt", dependencies=[Depends(get_admin)])
 
@@ -27,8 +27,6 @@ SEARCH_SECONDS = 4.0
 SEARCHED = ("#", "homeassistant/#")  # the second for brokers that do not allow everything
 MAX_TOPICS_SHOWN = 1000
 SAMPLE = 500
-
-type Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class MqttSettings(BaseModel):
@@ -49,15 +47,6 @@ class MqttStatus(BaseModel):
     has_password: bool
 
 
-class FoundOut(BaseModel):
-    key: str
-    kind: str
-    name: str
-    area: str | None
-    slots: list[str]
-    known: bool  # is a device already
-
-
 class TopicOut(BaseModel):
     topic: str
     sample: str
@@ -66,12 +55,6 @@ class TopicOut(BaseModel):
 class SearchResult(BaseModel):
     devices: list[FoundOut]
     topics: list[TopicOut]
-
-
-class Chosen(BaseModel):
-    key: str = Field(max_length=100)
-    name: Name
-    space_id: int | None = None
 
 
 class MqttDatapointIn(BaseModel):
@@ -180,7 +163,6 @@ async def search(request: Request, db: DbDep, box: BoxDep) -> SearchResult:
     if instance is None or not instance.enabled:
         raise HTTPException(409, "not_connected")
     config = full_config(instance, box)
-    known = {source for source in db.scalars(select(Device.source_id)) if source}
     db.close()
     try:
         messages = await collect(config, SEARCHED, SEARCH_SECONDS)
@@ -190,17 +172,7 @@ async def search(request: Request, db: DbDep, box: BoxDep) -> SearchResult:
     request.app.state.mqtt_found = {device.key: device for device in found}
     topics = sorted(topic for topic in messages if not TOPIC.fullmatch(topic))
     return SearchResult(
-        devices=[
-            FoundOut(
-                key=device.key,
-                kind=device.kind,
-                name=device.name,
-                area=device.area,
-                slots=list(device.slots),
-                known=device.key in known,
-            )
-            for device in found
-        ],
+        devices=found_out(found, db),
         topics=[
             TopicOut(topic=topic, sample=messages[topic][:SAMPLE].decode(errors="replace"))
             for topic in topics[:MAX_TOPICS_SHOWN]
@@ -222,64 +194,11 @@ def _publish(db: DbSession, hub: LiveHub, instance: DriverInstance) -> None:
 
 @router.post("/devices", status_code=201, dependencies=[Depends(announce_change)])
 async def take_over(
-    body: Annotated[list[Chosen], Field(max_length=1000)],
-    request: Request,
-    db: DbDep,
-    hub: HubDep,
+    body: ChosenDevices, request: Request, db: DbDep, hub: HubDep
 ) -> list[DeviceOut]:
-    """Makes devices with all their datapoints from the last search. All or none."""
-    found: dict[str, Found] = getattr(request.app.state, "mqtt_found", {})
-    known = set(db.scalars(select(Device.source_id)))
+    found = getattr(request.app.state, "mqtt_found", {})
     async with request.app.state.driver_lock:
-        instance = _instance(db)
-        devices = []
-        for item in body:
-            device = found.get(item.key)
-            if device is None or item.key in known:
-                raise HTTPException(409, "mqtt_search_again")
-            slots = {
-                slot: _store(db, instance, spec, item.name) for slot, spec in device.slots.items()
-            }
-            known.add(item.key)
-            devices.append(
-                DeviceIn(
-                    kind=device.kind,
-                    name=item.name,
-                    space_id=item.space_id,
-                    slots=slots,
-                    source_id=device.key,
-                )
-            )
-        created = add_devices(devices, db)
-        _publish(db, hub, instance)
-    return created
-
-
-def _store(db: DbSession, instance: DriverInstance, spec: DatapointSpec, name: str) -> int:
-    """The same datapoint again if it exists. Two may read the same field differently."""
-    address, number = spec.address, 1
-    points = {point.address: point for point in instance.datapoints}
-    while (point := points.get(address)) is not None:
-        if (point.value_type, point.unit, point.options) == (
-            spec.value_type,
-            spec.unit,
-            spec.options,
-        ):
-            return point.id
-        number += 1
-        address = f"{spec.address} ({number})"
-    point = Datapoint(
-        address=address,
-        name=name,
-        value_type=spec.value_type,
-        unit=spec.unit,
-        readable=spec.readable,
-        writable=spec.writable,
-        options=dict(spec.options),
-    )
-    instance.datapoints.append(point)
-    db.flush()
-    return point.id
+        return take_devices(body, found, _instance(db), db, hub)
 
 
 def _fill(point: Datapoint, body: MqttDatapointIn, instance: DriverInstance) -> None:

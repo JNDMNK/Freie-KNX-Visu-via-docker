@@ -23,6 +23,8 @@
     pending: 'Wird ausgeführt …',
     silent: 'Keine Rückmeldung vom Gerät',
     not_connected: 'Nicht gesendet: Verbindung unterbrochen',
+    device_offline: 'Nicht gesendet: Gerät nicht erreichbar',
+    write_unclear: 'Unklar, ob der Befehl ankam',
     not_allowed: 'Dafür fehlt die Freigabe',
     no_answer: 'Unklar, ob der Befehl ankam',
     sent: 'Gesendet',

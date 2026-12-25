@@ -2,13 +2,10 @@ import { type FormEvent, type InputHTMLAttributes, useCallback, useEffect, useSt
 import { useTranslation } from 'react-i18next';
 import {
   api,
-  type DeviceSetup,
   MQTT_TYPES,
   type MqttDatapoint,
   type MqttDatapointInput,
-  type MqttFound,
   type MqttInput,
-  type MqttSearch,
   type MqttTopic,
 } from '../api';
 import { ErrorText } from '../errors';
@@ -16,7 +13,7 @@ import { useLive } from '../live';
 import { useTask } from '../task';
 import { ConnectionStatus } from './ConnectionStatus';
 import { Command, Status } from './DatapointList';
-import { SpaceOptions } from './RoomsCard';
+import { FoundDevices } from './FoundDevices';
 
 const SHOWN = 50;
 const EMPTY: MqttDatapointInput = {
@@ -41,7 +38,20 @@ export function MqttPage() {
   return (
     <>
       <ConnectionCard />
-      {driver && <SearchCard onTopics={setTopics} onTaken={() => setTaken((count) => count + 1)} />}
+      {driver && (
+        <FoundDevices
+          texts="mqttSearch"
+          search={async () => {
+            const found = await api.searchMqtt();
+            setTopics(found.topics);
+            return found.devices;
+          }}
+          take={async (chosen) => {
+            await api.takeMqtt(chosen);
+            setTaken((count) => count + 1);
+          }}
+        />
+      )}
       {driver && <PointsCard topics={topics} version={taken} />}
     </>
   );
@@ -164,133 +174,6 @@ function ConnectionCard() {
           )}
         </div>
       </form>
-    </section>
-  );
-}
-
-interface Row extends MqttFound {
-  chosen: boolean;
-  space_id: number | null;
-}
-
-/** The room that a device names itself. */
-const roomOf = (area: string | null, { spaces }: DeviceSetup) =>
-  spaces.find((space) => space.name.toLowerCase() === area?.toLowerCase())?.id ?? null;
-
-function SearchCard({
-  onTopics,
-  onTaken,
-}: {
-  onTopics: (topics: MqttTopic[]) => void;
-  onTaken: () => void;
-}) {
-  const { t } = useTranslation();
-  const [setup, setSetup] = useState<DeviceSetup | null>(null);
-  const [result, setResult] = useState<MqttSearch | null>(null);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [made, setMade] = useState(0);
-  const { busy, error, run } = useTask();
-  const chosen = rows.filter((row) => row.chosen && row.name.trim());
-  const change = (key: string, changes: Partial<Row>) =>
-    setRows((all) => all.map((row) => (row.key === key ? { ...row, ...changes } : row)));
-
-  async function search() {
-    const [found, rooms] = await Promise.all([api.searchMqtt(), api.deviceSetup()]);
-    setSetup(rooms);
-    setResult(found);
-    setRows(
-      found.devices
-        .filter((device) => !device.known)
-        .map((device) => ({ ...device, chosen: false, space_id: roomOf(device.area, rooms) })),
-    );
-    onTopics(found.topics);
-  }
-
-  async function take() {
-    await api.takeMqtt(chosen.map(({ key, name, space_id }) => ({ key, name, space_id })));
-    setMade(chosen.length);
-    setRows((all) => all.filter((row) => !chosen.includes(row)));
-    onTaken();
-  }
-
-  return (
-    <section className="card wide" aria-labelledby="mqtt-search-title">
-      <h2 id="mqtt-search-title">{t('mqttSearch.title')}</h2>
-      <p>{t('mqttSearch.intro')}</p>
-      <div className="actions">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setMade(0);
-            void run(search);
-          }}
-        >
-          {t(busy ? 'knx.working' : 'mqttSearch.start')}
-        </button>
-      </div>
-      <ErrorText error={error} />
-      {made > 0 && <p role="status">✓ {t('mqttSearch.made', { count: made })}</p>}
-      {result && setup && rows.length === 0 && made === 0 && (
-        <p className="hint">
-          {t(result.devices.length > 0 ? 'mqttSearch.allKnown' : 'mqttSearch.none')}
-        </p>
-      )}
-      {setup && rows.length > 0 && (
-        <>
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={rows.every((row) => row.chosen)}
-              onChange={(event) =>
-                setRows(rows.map((row) => ({ ...row, chosen: event.target.checked })))
-              }
-            />
-            {t('suggestions.all')}
-          </label>
-          <ul className="datapoints suggestions">
-            {rows.map((row) => (
-              <li key={row.key}>
-                <input
-                  type="checkbox"
-                  aria-label={t('suggestions.take', { name: row.name })}
-                  checked={row.chosen}
-                  onChange={(event) => change(row.key, { chosen: event.target.checked })}
-                />
-                <div>
-                  <input
-                    aria-label={t('devices.name')}
-                    maxLength={200}
-                    value={row.name}
-                    onChange={(event) => change(row.key, { name: event.target.value })}
-                  />
-                  <span className="hint">
-                    {t(`kind.${row.kind}`)}: {row.slots.map((slot) => t(`slot.${slot}`)).join(', ')}
-                  </span>
-                </div>
-                <select
-                  aria-label={t('devices.room')}
-                  value={row.space_id ?? ''}
-                  onChange={(event) =>
-                    change(row.key, { space_id: Number(event.target.value) || null })
-                  }
-                >
-                  <SpaceOptions spaces={setup.spaces} none={t('home.noRoom')} />
-                </select>
-              </li>
-            ))}
-          </ul>
-          <div className="actions">
-            <button
-              type="button"
-              disabled={busy || chosen.length === 0}
-              onClick={() => void run(take)}
-            >
-              {t('suggestions.apply', { count: chosen.length })}
-            </button>
-          </div>
-        </>
-      )}
     </section>
   );
 }

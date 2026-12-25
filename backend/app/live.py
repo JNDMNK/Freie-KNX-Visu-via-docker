@@ -130,6 +130,11 @@ class _Run:
         if point := self.points.get(address):
             self.hub._mark_stale([point])
 
+    def value_absent(self, address: str) -> None:
+        point = self.points.get(address)
+        if point and self.hub._readings[point.id] != Reading():
+            self.hub._store(point, Reading())
+
     async def _read(self, points: list[Point]) -> None:
         assert self.driver  # noqa: S101 - set before the driver starts
         async with self.reading:  # one at a time, so the pause applies to all of them
@@ -235,8 +240,11 @@ class LiveHub:
         try:
             async with asyncio.timeout(WRITE_TIMEOUT):
                 await run.driver.write(point.spec.address, checked)
-        except (DriverError, TimeoutError) as error:
-            raise WriteRefused("write_failed") from error
+        except TimeoutError as error:
+            raise WriteRefused("write_unclear") from error
+        except DriverError as error:
+            known = str(error) in ("device_offline", "write_unclear")
+            raise WriteRefused(str(error) if known else "write_failed") from error
 
     def look(self, point_id: int) -> tuple[DatapointSpec, Reading] | None:
         point = self._points.get(point_id)

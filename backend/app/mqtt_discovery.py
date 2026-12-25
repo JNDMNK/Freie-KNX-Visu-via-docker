@@ -14,6 +14,7 @@ from typing import Any
 
 from .drivers.base import DatapointSpec, ValueType
 from .drivers.mqtt_codec import MAX_PATH, address_of, check_topic
+from .found_devices import Found, contact_kind, sensor_kind
 
 SWITCH, PERCENT, NUMBER = ValueType.SWITCH, ValueType.PERCENT, ValueType.NUMBER
 TOPIC = re.compile(r"[^/]+/([a-z_]+)/(?:[^/]+/)?[^/]+/config")
@@ -73,36 +74,12 @@ SHORT = {
     "val_tpl": "value_template",
 }
 COMMANDS = {"switch", "brightness", "color_temperature", "move", "stop", "position", "setpoint"}
-SENSORS = {
-    "temperature": "temperature",
-    "humidity": "humidity",
-    "illuminance": "illuminance",
-    "wind_speed": "wind",
-    "energy": "meter",
-    "gas": "meter",
-    "water": "meter",
-}
-CONTACTS = {
-    **dict.fromkeys(("door", "garage_door", "opening", "window"), "window"),
-    **dict.fromkeys(("motion", "occupancy", "presence"), "presence"),
-    **dict.fromkeys(("carbon_monoxide", "gas", "moisture", "problem", "safety", "smoke"), "alarm"),
-    "tamper": "alarm",
-}
 
 type Config = Mapping[str, Any]
 
 
 class Unusable(Exception):
     """This part needs something the app does not understand."""
-
-
-@dataclass(frozen=True)
-class Found:
-    key: str
-    kind: str
-    name: str
-    area: str | None
-    slots: dict[str, DatapointSpec]
 
 
 def find_devices(messages: Mapping[str, bytes]) -> list[Found]:
@@ -370,10 +347,7 @@ def _sensor(b: _Builder) -> str:
     c = b.config
     unit = c.get("unit_of_measurement")
     unit = str(unit)[:16] if unit else None
-    kind = SENSORS.get(str(c.get("device_class")), "value")
-    if kind == "meter" and c.get("state_class") not in ("total", "total_increasing"):
-        kind = "value"
-    measured = unit is not None or c.get("state_class") or kind != "value"
+    kind, measured = sensor_kind(c.get("device_class"), c.get("state_class"), unit)
     path = _path(c.get("value_template"))
     b.add("value", NUMBER if measured else ValueType.TEXT, c["state_topic"], path, unit)
     return kind
@@ -381,8 +355,7 @@ def _sensor(b: _Builder) -> str:
 
 def _contact(b: _Builder) -> str:
     c = b.config
-    kind = CONTACTS.get(str(c.get("device_class")), "value")
-    value_type = ValueType.OPEN_CLOSED if kind == "window" else SWITCH
+    kind, value_type = contact_kind(c.get("device_class"))
     b.add("value", value_type, c["state_topic"], _path(c.get("value_template")), **_on_off(c))
     return kind
 

@@ -8,6 +8,7 @@ import { ActivityCard } from './ActivityCard';
 import { CreateBackupCard, RestoreCard } from './BackupCard';
 import { DevicesCard } from './DevicesCard';
 import { GuideBar, GuideCard, useGuide } from './GuideCard';
+import { HomeAssistantPage } from './HomeAssistantPage';
 import { ImportCard } from './ImportCard';
 import { KnxCard } from './KnxCard';
 import { KnxDatapointsCard } from './KnxDatapointsCard';
@@ -29,6 +30,7 @@ const TABS = [
   'einrichtung',
   'knx',
   'mqtt',
+  'homeAssistant',
   'raeume',
   'grundrisse',
   'zeit',
@@ -96,6 +98,7 @@ export function AdminPage({ tab = 'einrichtung', item, username, onSignedOut }: 
           </>
         )}
         {tab === 'mqtt' && <MqttPage />}
+        {tab === 'homeAssistant' && <HomeAssistantPage />}
         {tab === 'raeume' && <RoomSetup />}
         {tab === 'grundrisse' && <PlanSetup id={item} />}
         {tab === 'zeit' && <SchedulesPage />}
