@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.7.0...v0.8.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add devices over MQTT ([#21](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/21)) ([98d6f0f](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/98d6f0fb8e48da71bd73786a0833acd3e9f81d71))
+
 ## [0.7.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.6.0...v0.7.0) (2026-12-25)
 
 
