@@ -66,6 +66,7 @@ class ViewSettings(BaseModel):
     pc: ScreenSettings = ScreenSettings()
     tablet: ScreenSettings = ScreenSettings()
     phone: ScreenSettings = ScreenSettings()
+    panel: ScreenSettings = ScreenSettings()
 
 
 class ViewName(BaseModel):

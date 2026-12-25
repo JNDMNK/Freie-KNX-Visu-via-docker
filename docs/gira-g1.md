@@ -1,6 +1,30 @@
-# Gira G1 testen
+# Gira G1 und andere Wandpanels
 
-Die Testseite prüft, was der Browser des G1 kann. Davon hängt ab, wie der Panel-Modus gebaut wird.
+Für Wandpanels gibt es eine eigene, einfache Oberfläche ohne Anmeldung. Sie ist für alte Browser gebaut und
+für 800 x 1280 und 480 x 800 Pixel geprüft. Auf einem echten G1 ist sie noch nicht bestätigt.
+
+## Panel einrichten
+
+1. Unter „Verwaltung“ und „Ansichten“ eine Ansicht anlegen. Unter „Darstellung je Gerät“ gilt „Gira G1“ für
+   Startseite, Kachelgröße und sichtbare Teile.
+2. Unter „Panels“ „Panel anlegen“ wählen und Name, Ansicht und Rechte festlegen.
+3. Die angezeigte Adresse als URL-Aufruf ins Gira-Projekt eintragen. Sie erscheint nur einmal. Geht sie
+   verloren, erzeugst du eine neue. Die alte gilt dann sofort nicht mehr.
+
+Wer die Adresse kennt, kann im Heimnetz diese Ansicht nutzen. Behandle sie wie ein Passwort. Panels gehen nur
+direkt über `http://<IP-des-Servers>:3004`, nie über den Reverse Proxy. Die Verbindung ist nicht verschlüsselt.
+
+## Bedienen
+
+- Ein Tipp auf das Symbol eines Geräts schaltet. Ist der Status unsicher, öffnet er die Einzelseite.
+- Ein Tipp auf den Namen oder ein langer Druck auf das Symbol öffnet die Seite mit großen Tasten und Reglern.
+- Nach zwei Minuten ohne Berührung erscheint wieder die Startseite.
+- Ohne Verbindung steht oben ein Hinweis, alle Werte gelten als veraltet und Befehle werden abgelehnt.
+- Klappt der WebSocket nicht, fragt die Seite alle drei Sekunden nach.
+
+## Browser des G1 testen
+
+Die Testseite prüft, was der Browser des G1 kann. Mach diesen Test zuerst.
 
 1. Am X1: im Gira Projekt Assistenten die Funktion „URL-Aufruf“ anlegen. Am HomeServer: im Projekt einen
    URL-Aufruf anlegen.
@@ -9,7 +33,7 @@ Die Testseite prüft, was der Browser des G1 kann. Davon hängt ab, wie der Pane
 4. Oben muss „OK: alle Prüfungen bestanden“ stehen.
 5. Die Seite ein paar Minuten offen lassen. „Seite offen seit“ zeigt, ob der G1 sie von selbst schließt.
 
-Das Ergebnis erscheint von selbst im Admin-Bereich unter „Panel-Tests“. Es enthält Browser-Version,
+Das Ergebnis erscheint von selbst unter „Verwaltung“ und „Panels“. Es enthält Browser-Version,
 nutzbare Fläche, WebSocket, Touch und Bildanzeige. Gespeichert werden die letzten 20 Tests.
 
 Die Seite ist nur direkt im Heimnetz erreichbar, nicht über den Reverse Proxy.

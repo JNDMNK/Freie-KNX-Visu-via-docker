@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api, type PanelTest } from '../api';
 import { ErrorText } from '../errors';
 import { formatDate } from '../i18n';
+import { panelAddress } from '../panel-address';
 
 const REFRESH_MS = 10_000;
 
@@ -10,7 +11,7 @@ export function PanelTestCard() {
   const { t } = useTranslation();
   const [tests, setTests] = useState<PanelTest[] | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const address = `${window.location.origin}/panel/test`;
+  const address = panelAddress('/panel/test');
 
   const load = useCallback(async () => {
     try {

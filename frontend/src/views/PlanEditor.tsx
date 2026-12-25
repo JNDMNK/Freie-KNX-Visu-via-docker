@@ -465,7 +465,6 @@ export function PlanEditor({ plan, plans, setup, reload }: Props) {
       {dialog === 'preview' && (
         <ScreenPreview
           page={`/vorschau/${plan.id}`}
-          withPanels
           hint={t('editor.previewHint')}
           onClose={() => setDialog(null)}
         />

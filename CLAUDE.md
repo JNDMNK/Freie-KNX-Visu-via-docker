@@ -35,7 +35,10 @@ Setup must work without programming knowledge and without editing configuration 
     `announce_change`, so open connections read their rights again at once.
   - `api/live.py`: WebSocket `/api/live`. Values out, commands in, session checked again on every
     command and heartbeat.
-  - `panel/`: server-rendered pages for old wall panels, separate from React.
+  - `panel/`: server-rendered pages for old wall panels, separate from React. `pages.py` has pages, status and
+    commands, `status.py` puts the status into words by the same rules as `src/home.ts`: change both together.
+    `api/panels.py`: managing them. The key of a panel must never reach a log, so it is not in WebSocket paths.
+    `icons.json` is a copy of `frontend/src/icons.json`.
   - `knx_project.py`: reads uploads, starts the importer for `.knxproj`. `knx_import.py`: compares and takes over.
 - `importer/`: separate GPL-2.0-only program for `.knxproj`, see its README. The only contact is its JSON output.
 - `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection,

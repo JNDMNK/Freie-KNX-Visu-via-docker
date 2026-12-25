@@ -34,7 +34,7 @@ def verify_password(user: User | None, password: str) -> bool:
     return user is not None
 
 
-def _hash_token(token: str) -> str:
+def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -42,12 +42,12 @@ def create_session(db: DbSession, user: User) -> str:
     now = utcnow()
     db.execute(delete(Session).where(Session.expires_at < now))
     token = secrets.token_urlsafe(32)
-    db.add(Session(token_hash=_hash_token(token), user=user, expires_at=now + SESSION_LIFETIME))
+    db.add(Session(token_hash=hash_token(token), user=user, expires_at=now + SESSION_LIFETIME))
     return token
 
 
 def find_session(db: DbSession, token: str) -> Session | None:
-    session = db.get(Session, _hash_token(token))
+    session = db.get(Session, hash_token(token))
     now = utcnow()
     if session is None or session.expires_at < now:
         return None

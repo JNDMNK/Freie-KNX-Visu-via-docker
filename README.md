@@ -5,7 +5,7 @@ auf Unraid, und wird komplett im Browser eingerichtet.
 
 > **Stand:** Im Aufbau. Fertig sind KNX-Verbindung, Import aus der ETS, Raumansicht und Grundrisse
 > mit Licht, Schaltern, Jalousien und Anzeigen, Benutzer mit eigenen Ansichten und Layouts für PC, Tablet
-> und Handy. Es fehlt vor allem noch der Panel-Modus.
+> und Handy. Der Panel-Modus für das Gira G1 ist noch nicht auf einem echten Gerät geprüft.
 
 ## Starten
 
@@ -50,7 +50,7 @@ Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
 - [Räume und Geräte](docs/raeume-und-geraete.md)
 - [Grundrisse](docs/grundrisse.md)
 - [Benutzer, Ansichten, App und Kiosk-Modus](docs/benutzer-und-ansichten.md)
-- [Gira G1 testen](docs/gira-g1.md)
+- [Gira G1 und andere Wandpanels](docs/gira-g1.md)
 - [Passwort vergessen und Datensicherung](docs/betrieb.md)
 - [Weitere Systeme anbinden](docs/treiber.md)
 - [Versionen, Updates und GitHub-Einstellungen](docs/releases.md)

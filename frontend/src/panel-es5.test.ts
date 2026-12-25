@@ -16,3 +16,8 @@ test.each(files.filter((name) => name.endsWith('.css')))('%s needs no modern CSS
   const code = readFileSync(join(dir, name), 'utf8');
   expect(code).not.toMatch(/var\(|display:\s*grid|[^-]gap:|min\(|max\(|clamp\(|:is\(|@supports/);
 });
+
+test('the panel draws the same symbols', () => {
+  const copy = readFileSync(join(dir, '../icons.json'), 'utf8');
+  expect(copy).toBe(readFileSync(resolve(import.meta.dirname, 'icons.json'), 'utf8'));
+});

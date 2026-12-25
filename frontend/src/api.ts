@@ -190,6 +190,10 @@ export const SCREENS = ['pc', 'tablet', 'phone'] as const;
 /** The class of a device, which decides about the layout. */
 export type Screen = (typeof SCREENS)[number];
 
+/** A wall panel has its own simple pages, so the app itself never runs as this class. */
+export const CLASSES = [...SCREENS, 'panel'] as const;
+export type ScreenClass = (typeof CLASSES)[number];
+
 export const PARTS = ['overview', 'favorites', 'rooms'] as const;
 
 export interface ScreenSettings {
@@ -200,7 +204,7 @@ export interface ScreenSettings {
   hidden: (typeof PARTS)[number][];
 }
 
-export interface ViewSettings extends Record<Screen, ScreenSettings> {
+export interface ViewSettings extends Record<ScreenClass, ScreenSettings> {
   mode: 'both' | 'rooms' | 'map';
   start: 'raeume' | 'karte';
 }
@@ -230,6 +234,17 @@ export interface UserInput {
 
 export interface User extends UserInput {
   id: number;
+}
+
+export interface PanelInput {
+  name: string;
+  view_id: number;
+  operate: boolean;
+}
+
+export interface Panel extends PanelInput {
+  id: number;
+  last_seen_at: string | null;
 }
 
 /** One view. Null as `view` means everything, for admins only. */
@@ -384,5 +399,13 @@ export const api = {
   applyImport: (token: string) =>
     request<ImportStatus>('POST', '/admin/knx/import/apply', { token }),
   discardImport: () => request<void>('DELETE', '/admin/knx/import'),
+  panels: () => request<Panel[]>('GET', '/admin/panels'),
+  /** The key is in this answer only. */
+  addPanel: (input: PanelInput) => request<Panel & { key: string }>('POST', '/admin/panels', input),
+  changePanel: (id: number, input: PanelInput) =>
+    request<Panel>('PUT', `/admin/panels/${id}`, input),
+  renewPanelKey: (id: number) =>
+    request<Panel & { key: string }>('POST', `/admin/panels/${id}/key`),
+  deletePanel: (id: number) => request<void>('DELETE', `/admin/panels/${id}`),
   panelTests: () => request<PanelTest[]>('GET', '/admin/panel-tests'),
 };

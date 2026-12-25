@@ -146,7 +146,8 @@
     "system": "System",
     "grundrisse": "Grundrisse",
     "ansichten": "Ansichten",
-    "benutzer": "Benutzer"
+    "benutzer": "Benutzer",
+    "panels": "Panels"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -426,7 +427,8 @@
     "not_published": "Dieser Grundriss wurde noch nie veröffentlicht.",
     "username_taken": "Diesen Benutzernamen gibt es schon.",
     "own_account": "Dein eigenes Konto bleibt Admin und lässt sich nicht löschen.",
-    "wrong_password": "Das bisherige Passwort ist falsch."
+    "wrong_password": "Das bisherige Passwort ist falsch.",
+    "view_missing": "Diese Ansicht gibt es nicht mehr. Bitte wähle eine andere."
   },
   "map": {
     "plans": "Grundrisse",
@@ -554,7 +556,7 @@
   "preview": {
     "title": "Vorschau",
     "screen": "Bildschirm",
-    "panelHint": "Das Gira G1 bekommt später eine eigene, einfachere Oberfläche. Die Vorschau zeigt schon das Seitenverhältnis.",
+    "panelHint": "Die Vorschau zeigt den Entwurf im Format des Gira G1. Wie das Panel wirklich aussieht, zeigt die Vorschau der Ansicht.",
     "screens": {
       "pc": "PC",
       "tablet": "Tablet hoch",
@@ -586,7 +588,8 @@
     "screen": {
       "pc": "PC",
       "tablet": "Tablet",
-      "phone": "Handy"
+      "phone": "Handy",
+      "panel": "Gira G1"
     },
     "screenStart": "Startseite",
     "startAsView": "Wie oben festgelegt",
@@ -631,5 +634,30 @@
     "toViews": "Ansicht anlegen",
     "delete": "Benutzer löschen",
     "deleteAsk": "„{{name}}“ löschen? Alle Anmeldungen enden sofort."
+  },
+  "panels": {
+    "title": "Panels",
+    "intro": "Ein Wandpanel wie das Gira G1 öffnet eine eigene Adresse und braucht keine Anmeldung. Wer die Adresse kennt, kann im Heimnetz die gewählte Ansicht nutzen.",
+    "local": "Panels gehen nur direkt im Heimnetz, nicht über die Domain. Die Adresse beginnt mit http, weil alte Panels neuere Zertifikate oft ablehnen. Die Verbindung ist dann nicht verschlüsselt.",
+    "add": "Panel anlegen",
+    "name": "Name des Panels",
+    "view": "Ansicht",
+    "right": "Rechte",
+    "look": "Nur ansehen",
+    "operate": "Bedienen",
+    "noViews": "Lege zuerst eine Ansicht an.",
+    "toViews": "Zu den Ansichten",
+    "address": "Adresse für „{{name}}“",
+    "once": "Die Adresse wird nur jetzt angezeigt. Trage sie im Gira-Projekt als URL-Aufruf ein.",
+    "replaceIp": "Ersetze IP-DES-SERVERS durch die Adresse deines Servers im Heimnetz. Hast du auf Unraid einen anderen Port gewählt, passe auch ihn an.",
+    "copy": "Adresse kopieren",
+    "copied": "Kopiert",
+    "done": "Fertig",
+    "renew": "Neue Adresse erzeugen",
+    "renewAsk": "Neue Adresse für „{{name}}“ erzeugen? Die bisherige gilt dann sofort nicht mehr.",
+    "delete": "Panel löschen",
+    "deleteAsk": "„{{name}}“ löschen? Die Adresse gilt dann sofort nicht mehr.",
+    "never": "Noch nie geöffnet",
+    "seen": "Zuletzt gesehen {{date}}"
   }
 }

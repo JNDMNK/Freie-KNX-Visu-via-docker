@@ -92,7 +92,7 @@ def with_house(
 
 
 def driver_info(hub: LiveHub) -> dict[str, Any]:
-    (info,) = hub._driver_list(EVERYTHING)
+    (info,) = hub.driver_list(EVERYTHING)
     return info
 
 

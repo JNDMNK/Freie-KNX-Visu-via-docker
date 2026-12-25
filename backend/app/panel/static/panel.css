@@ -1,0 +1,80 @@
+/* Only CSS that Chromium 40 knows: no grid, no variables, no flex dependency, no animation. */
+* { -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: #eef1f5; color: #1b1f24; }
+body { font-family: Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.3; -webkit-user-select: none; user-select: none; }
+a { color: inherit; text-decoration: none; }
+h1 { font-size: 28px; margin: 16px 0 4px; }
+h2 { font-size: 20px; margin: 24px 0 8px; }
+p { margin: 8px 0; }
+.quiet { color: #55606c; }
+.page { padding: 0 12px 24px; }
+.notice { padding: 12px 16px; background: #a82a1c; color: #ffffff; font-weight: bold; }
+.bar { overflow: hidden; background: #ffffff; border-bottom: 1px solid #ccd3db; }
+.tab { float: left; width: 50%; height: 72px; line-height: 72px; text-align: center; font-size: 22px; font-weight: bold; color: #1f5fae; }
+.tab.here { background: #1f5fae; color: #ffffff; }
+.tab.back { text-align: left; padding-left: 16px; }
+.chips { padding-top: 12px; overflow: hidden; }
+.chip { float: left; display: none; margin: 0 8px 8px 0; padding: 0 16px; height: 52px; line-height: 52px; background: #ffffff; border-radius: 26px; font-weight: bold; }
+.chip.alarms { background: #a82a1c; color: #ffffff; }
+.tiles { overflow: hidden; margin: 0 -4px; }
+.tile { float: left; position: relative; width: 50%; height: 104px; padding: 4px; }
+.tile .label { display: block; height: 96px; padding: 16px 8px 0 88px; background: #dfe4ea; border-radius: 16px; overflow: hidden; }
+.tile .label b { display: block; max-height: 48px; overflow: hidden; }
+.tile .label span { display: block; color: #55606c; font-size: 16px; }
+.tile .icon { position: absolute; left: 4px; top: 4px; width: 84px; height: 96px; padding: 16px 0 0 12px; }
+.tile.on .label { background: #ffffff; }
+.icon .shape { width: 64px; height: 64px; padding: 14px; border-radius: 32px; background: #ffffff; }
+.tile.on .icon .shape { background: #ffcf5c; }
+.tiles-large .tile { width: 100%; height: 128px; font-size: 24px; }
+.tiles-large .tile .label { height: 120px; padding-top: 26px; }
+.tiles-large .tile .label span { font-size: 20px; }
+.tiles-large .tile .icon { height: 120px; padding-top: 28px; }
+.tiles-small .tile { width: 33.33%; height: 92px; font-size: 16px; }
+.tiles-small .tile .label { height: 84px; padding: 10px 6px 0 64px; }
+.tiles-small .tile .label span { font-size: 14px; }
+.tiles-small .tile .icon { width: 64px; height: 84px; padding: 18px 0 0 8px; }
+.tiles-small .icon .shape { width: 48px; height: 48px; padding: 10px; }
+.shape { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.when-on, .on .when-off { display: none; }
+.on .when-on { display: inline; }
+.mark { display: none; position: absolute; min-width: 24px; height: 24px; line-height: 24px; border-radius: 12px; background: #a82a1c; color: #ffffff; font-size: 16px; font-weight: bold; text-align: center; }
+.icon .mark { left: 56px; top: 8px; }
+.tile .label .note, .note { color: #a82a1c; font-weight: bold; }
+.plans { padding-top: 12px; overflow: hidden; }
+.plan-link { float: left; margin: 0 8px 8px 0; padding: 0 16px; height: 52px; line-height: 52px; background: #ffffff; border-radius: 26px; font-weight: bold; color: #1f5fae; }
+.plan-link.here { background: #1f5fae; color: #ffffff; }
+.stage { margin-top: 12px; overflow: auto; -webkit-overflow-scrolling: touch; background: #ffffff; border-radius: 8px; }
+.plan { position: relative; width: 100%; overflow: hidden; }
+.plan img { display: block; width: 100%; min-height: 200px; }
+.symbol { position: absolute; min-width: 52px; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
+.face { display: block; position: relative; width: 100%; padding-bottom: calc(100% - 4px); background: #ffffff; border: 2px solid #55606c; border-radius: 50%; }
+.face.link { border-radius: 25%; }
+.face .shape { position: absolute; left: 20%; top: 20%; width: 60%; height: 60%; }
+.on .face { background: #ffcf5c; border-color: #1b1f24; }
+.unsure .face { border-style: dashed; }
+.symbol .mark { right: -8px; top: -8px; }
+.caption { position: absolute; left: 50%; top: 100%; padding: 0 4px; background: #ffffff; border-radius: 4px; font-size: 14px; text-align: center; white-space: nowrap; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.caption b, .caption span { display: block; }
+.zoom { padding-top: 12px; text-align: right; }
+.zoom .button { display: inline-block; width: 72px; margin-left: 8px; }
+.button { display: block; height: 76px; line-height: 76px; background: #1f5fae; color: #ffffff; border-radius: 16px; font-size: 24px; font-weight: bold; text-align: center; }
+.button:active { background: #16467f; }
+.buttons { overflow: hidden; margin: 16px -4px; }
+.buttons .button { float: left; margin: 0 1%; }
+.two .button { width: 48%; }
+.three .button { width: 31.33%; }
+.big { font-size: 24px; }
+.level { margin: 24px 0; }
+.level-title { font-size: 20px; font-weight: bold; }
+.level-value { float: right; }
+.slider { position: relative; height: 88px; margin-top: 8px; background: #ffffff; border: 2px solid #55606c; border-radius: 16px; overflow: hidden; -ms-touch-action: none; touch-action: none; }
+.fill { width: 0; height: 100%; background: #ffcf5c; border-right: 8px solid #1b1f24; }
+.slider.empty .fill { display: none; }
+.cover { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #55606c; }
+.box { margin: 25% 16px 0; padding: 16px 24px; background: #ffffff; border-radius: 16px; font-size: 22px; }
+.unsure .value { font-style: italic; }
+@media (max-width: 599px) {
+  .tiles-medium .tile { width: 100%; }
+  .tiles-small .tile { width: 50%; }
+  .tab { height: 64px; line-height: 64px; }
+}
