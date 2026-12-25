@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.10.0...v0.10.1) (2026-12-25)
+
+
+### Fehlerkorrekturen und Sicherheit
+
+* speed up commands and reloading with many devices ([#28](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/28)) ([e01e618](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/e01e618078e12582db373e8c82adc1fa0fb8bf04))
+
 ## [0.10.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.9.0...v0.10.0) (2026-12-25)
 
 
