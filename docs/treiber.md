@@ -1,6 +1,6 @@
 # Weitere Systeme anbinden
 
-Ein Treiber verbindet KNX-Visu mit einem anderen System, zum Beispiel Modbus. KNX und MQTT sind schon dabei.
+Ein Treiber verbindet KNX-Visu mit einem anderen System, zum Beispiel Modbus. KNX, MQTT und Home Assistant sind dabei.
 Der Rest der App kennt nur neutrale Datenpunkte. Karte, Räume und Rechte funktionieren deshalb ohne Änderung weiter.
 
 ## Aufbau
@@ -18,11 +18,12 @@ Der Konstruktor erhält `config` (die Einstellungen, entschlüsselt), `sink` und
 | `read(address)` | Aktuellen Wert anfragen. Die Antwort kommt über `sink.value_reported()`. |
 | `write(address, value)` | Sofort senden oder `DriverError` auslösen |
 
-Der Treiber meldet sich über `sink.state_changed()` und `sink.value_reported()`. Mit `sink.value_lost()` sagt er,
-dass ein einzelner Wert nicht mehr sicher ist, zum Beispiel weil das Gerät offline ist. `state_changed()` nimmt
-einen Fehlercode an, dessen Text in `de.json` unter `error` steht. Angaben zu einem Datenpunkt, die nur
-der Treiber versteht, stehen in `options`, bei KNX zum Beispiel `{"dpt": "9.001"}`. `read_interval` legt die
-Pause zwischen den Leseanfragen nach dem Verbinden fest.
+Der Treiber meldet sich über `sink.state_changed()` und `sink.value_reported()`. Mit `sink.value_lost()` sagt
+er, dass ein einzelner Wert nicht mehr sicher ist, zum Beispiel weil das Gerät offline ist.
+`sink.value_absent()` heißt: Es gibt gerade keinen Wert, wie die Farbe einer ausgeschalteten Lampe.
+`state_changed()` nimmt einen Fehlercode an, dessen Text in `de.json` unter `error` steht. Angaben zu einem
+Datenpunkt, die nur der Treiber versteht, stehen in `options`, bei KNX zum Beispiel `{"dpt": "9.001"}`.
+`read_interval` legt die Pause zwischen den Leseanfragen nach dem Verbinden fest.
 
 Danach die Klasse in `DRIVER_TYPES` in `drivers/__init__.py` eintragen. Die Seite zum Einrichten gehört
 in das Frontend. `simulator.py` ist ein vollständiges Beispiel.

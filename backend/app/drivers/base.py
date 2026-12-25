@@ -76,6 +76,9 @@ class DriverSink(Protocol):
     def value_lost(self, address: str) -> None:
         """This value is no longer certain, although the connection is fine."""
 
+    def value_absent(self, address: str) -> None:
+        """There is no value right now, for example the color of a lamp that is off."""
+
 
 class Driver(ABC):
     # Pause between two reads after connecting, so a slow bus is not flooded.
@@ -112,7 +115,11 @@ class Driver(ABC):
 
     @abstractmethod
     async def write(self, address: str, value: Value) -> None:
-        """Send now or raise DriverError. Never keep a command for later."""
+        """Send now or raise DriverError. Never keep a command for later.
+
+        Codes the user sees: `device_offline`, `write_unclear` if it was sent but nobody
+        confirmed it, and `write_failed` for everything else.
+        """
 
 
 def check_value(value_type: ValueType, value: object) -> Value:

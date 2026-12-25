@@ -158,7 +158,8 @@
     "protokoll": "Protokoll",
     "sicherung": "Sicherung",
     "zeit": "Zeitschaltuhren",
-    "mqtt": "MQTT"
+    "mqtt": "MQTT",
+    "homeAssistant": "Home Assistant"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -444,6 +445,8 @@
     "offline": "Nicht gesendet: Der Server ist nicht erreichbar.",
     "no_answer": "Keine Rückmeldung vom Server. Ob der Befehl ankam, ist unklar.",
     "write_failed": "Der Befehl konnte nicht gesendet werden.",
+    "write_unclear": "Keine Bestätigung. Ob der Befehl ankam, ist unklar.",
+    "device_offline": "Nicht gesendet: Das Gerät ist nicht erreichbar.",
     "not_allowed": "Dafür fehlt dir die Freigabe.",
     "not_writable": "Dieser Wert lässt sich nicht ändern.",
     "invalid_value": "Dieser Wert ist nicht erlaubt.",
@@ -507,10 +510,21 @@
     "mqtt_tls": "Die verschlüsselte Verbindung ist nicht möglich. Der Server braucht ein gültiges Zertifikat für diese Adresse.",
     "mqtt_connection_lost": "Die Verbindung ist abgebrochen. Die App verbindet sich von selbst neu.",
     "mqtt_failed": "Die MQTT-Verbindung ist fehlgeschlagen.",
-    "mqtt_search_again": "Diese Suche ist veraltet. Bitte suche noch einmal.",
+    "search_again": "Diese Suche ist veraltet. Bitte suche noch einmal.",
     "mqtt_topic_invalid": "Dieses Thema ist nicht gültig. Platzhalter wie + und # gehen hier nicht.",
     "mqtt_same_words": "Die beiden Nachrichten müssen sich unterscheiden.",
-    "mqtt_range_invalid": "Die Werte bei 0 % und 100 % müssen sich unterscheiden."
+    "mqtt_range_invalid": "Die Werte bei 0 % und 100 % müssen sich unterscheiden.",
+    "ha_address_invalid": "Diese Adresse ist nicht gültig. Richtig ist zum Beispiel http://192.168.1.50:8123",
+    "ha_token_missing": "Bitte trage den Zugangsschlüssel ein.",
+    "ha_token_again": "Du hast die Adresse geändert. Bitte trage den Zugangsschlüssel neu ein.",
+    "ha_token": "Home Assistant lehnt den Zugangsschlüssel ab. Erstelle dort einen neuen und trage ihn hier ein.",
+    "ha_refused": "Home Assistant lehnt die Verbindung ab. Vielleicht ist die Adresse dieses Servers dort gesperrt.",
+    "ha_other_server": "Unter dieser Adresse antwortet kein Home Assistant. Prüfe Adresse und Port.",
+    "ha_no_answer": "Home Assistant antwortet nicht. Prüfe die Adresse und ob es läuft.",
+    "ha_unreachable": "Unter dieser Adresse ist nichts erreichbar. Nimm die IP-Adresse, Namen mit .local gehen im Container nicht.",
+    "ha_tls": "Die verschlüsselte Verbindung ist nicht möglich. Nimm im Heimnetz die Adresse mit http://",
+    "ha_connection_lost": "Die Verbindung ist abgebrochen. Die App verbindet sich von selbst neu.",
+    "ha_failed": "Die Verbindung zu Home Assistant ist fehlgeschlagen."
   },
   "map": {
     "plans": "Grundrisse",
@@ -1084,10 +1098,27 @@
     "title": "Geräte suchen",
     "intro": "Findet Geräte, die sich selbst melden, wie bei Home Assistant. In Zigbee2MQTT heißt die Einstellung „Home Assistant integration“.",
     "start": "Suche starten",
-    "none": "Kein Gerät hat sich gemeldet. Du kannst Datenpunkte unten von Hand anlegen, die gefundenen Themen stehen dort zur Auswahl.",
-    "allKnown": "Alle gefundenen Geräte sind schon angelegt.",
+    "none": "Kein Gerät hat sich gemeldet. Du kannst Datenpunkte unten von Hand anlegen, die gefundenen Themen stehen dort zur Auswahl."
+  },
+  "found": {
     "made_one": "{{count}} Gerät angelegt. Du findest es unter „Räume und Geräte“.",
-    "made_other": "{{count}} Geräte angelegt. Du findest sie unter „Räume und Geräte“."
+    "made_other": "{{count}} Geräte angelegt. Du findest sie unter „Räume und Geräte“.",
+    "allKnown": "Alle gefundenen Geräte sind schon angelegt.",
+    "filter": "Liste durchsuchen"
+  },
+  "homeAssistant": {
+    "title": "Home Assistant",
+    "intro": "Hol Geräte aus Home Assistant in die App. Home Assistant muss dafür laufen.",
+    "url": "Adresse von Home Assistant",
+    "token": "Zugangsschlüssel",
+    "tokenHint": "In Home Assistant: links unten auf deinen Namen, Reiter „Sicherheit“, „Langlebige Zugangstoken“, „Token erstellen“.",
+    "tokenStored": "Ein Zugangsschlüssel ist gespeichert. Lass das Feld leer, um ihn zu behalten."
+  },
+  "homeAssistantSearch": {
+    "title": "Geräte auswählen",
+    "intro": "Zeigt, was Home Assistant gerade kennt. Wähle aus, was du in der App haben möchtest.",
+    "start": "Geräte laden",
+    "none": "Home Assistant hat keine Geräte, die sich hier anzeigen lassen."
   },
   "mqttPoints": {
     "intro": "Für Geräte, die sich nicht selbst melden. Lege Befehl und Status getrennt an und fasse sie danach unter „Räume und Geräte“ zu einem Gerät zusammen.",

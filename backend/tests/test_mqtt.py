@@ -276,7 +276,7 @@ def test_a_device_that_is_gone_is_not_certain(connected: TestClient, broker: Bro
         reported(connected, slots["switch_status"], False)
         connected.portal.call(broker.publish, topic, '{"state": "offline"}')
         reported(connected, slots["switch_status"], False, "stale")
-        assert write(socket, slots["switch"], True) == "write_failed"
+        assert write(socket, slots["switch"], True) == "device_offline"
         connected.portal.call(broker.publish, topic, '{"state": "online"}')
         reported(connected, slots["switch_status"], False)
     assert broker.received == []
