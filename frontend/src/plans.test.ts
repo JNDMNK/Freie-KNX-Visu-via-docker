@@ -42,7 +42,7 @@ const made = (id: number, space_id: number | null, device_id?: number): Plan => 
 
 test('stays in the same room or on the same floor when the view changes', () => {
   const find = (plans: Plan[], id: number) => {
-    const home: Home = {
+    const home: Pick<Home, 'spaces' | 'devices' | 'plans'> = {
       spaces: [...spaces, space(4, null, 'room')],
       devices: [
         {

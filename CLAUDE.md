@@ -29,8 +29,10 @@ Setup must work without programming knowledge and without editing configuration 
     devices from an ETS project or from names, the admin confirms.
   - `plans.py`: floor plans and their symbols. Accepts PNG and JPEG only and writes them anew. Pictures
     live in the database. `api/plans.py`: editing them, with a draft and a published version.
-  - `api/home.py`: rooms, devices and published plans to show. `api/rooms.py`: managing them.
-  - `access.py`: which datapoints a user may see and operate. Nothing else decides this.
+  - `api/home.py`: one view with its rooms, devices and published plans. `api/rooms.py`: managing them.
+  - `access.py`: what a view shows, and which datapoints a user may see and operate. Nothing else decides this.
+  - `api/views.py`, `api/users.py`: managing views and users. Routers that change what somebody may see depend on
+    `announce_change`, so open connections read their rights again at once.
   - `api/live.py`: WebSocket `/api/live`. Values out, commands in, session checked again on every
     command and heartbeat.
   - `panel/`: server-rendered pages for old wall panels, separate from React.
@@ -39,6 +41,8 @@ Setup must work without programming knowledge and without editing configuration 
 - `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection,
   `src/home.ts` decides what a device shows and sends, `src/command.ts` tracks a pending command. `src/editor.ts` holds
   the steps of the plan editor (undo, copy), `src/plans.ts` zooming and the way from rooms to plans.
+  `src/views/Main.tsx` is the frame around the pages for PC, tablet and phone, `src/screen.ts` decides which one
+  and with what the app opens. `public/sw.js` only shows an offline notice, it must never keep pages or values.
   `src/picture.ts` turns SVG and PDF into a picture in the browser, before the upload.
 - `/data`: database and backups. Nothing else is persistent.
 

@@ -11,8 +11,26 @@
   --lit: #ffcf5c;
   --notice: light-dark(#fdf1d3, #3d3318);
   --error: light-dark(#a82a1c, #ff9c8f);
+  --tile: 15rem;
+  --tile-height: 5rem;
+  --tile-icon: 3rem;
+  --tile-text: 1rem;
   font-family: "Inter Variable", system-ui, sans-serif;
   line-height: 1.5;
+}
+
+[data-tiles="small"] {
+  --tile: 10rem;
+  --tile-height: 4.25rem;
+  --tile-icon: 2.75rem;
+  --tile-text: 0.95rem;
+}
+
+[data-tiles="large"] {
+  --tile: 21rem;
+  --tile-height: 7rem;
+  --tile-icon: 4.25rem;
+  --tile-text: 1.2rem;
 }
 
 * {
@@ -487,7 +505,7 @@ th {
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile)), 1fr));
   gap: 0.75rem;
   margin: 0;
   padding: 0;
@@ -498,7 +516,8 @@ th {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  min-height: 5rem;
+  min-height: var(--tile-height);
+  font-size: var(--tile-text);
   border-radius: 1.25rem;
   background: var(--glass);
   transition: background-color 0.25s;
@@ -512,10 +531,10 @@ th {
 .tile-icon {
   display: grid;
   place-content: center;
-  width: 3rem;
-  height: 3rem;
+  width: var(--tile-icon);
+  height: var(--tile-icon);
   min-height: 0;
-  margin-inline-start: 0.9rem;
+  margin-inline-start: 0.75rem;
   padding: 0;
   border-radius: 50%;
   background: none;
@@ -541,7 +560,7 @@ button.tile-icon {
   align-content: center;
   align-self: stretch;
   min-width: 0;
-  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  padding: 0.6rem 0.75rem;
   border-radius: 1.25rem;
   background: none;
   color: inherit;
@@ -557,7 +576,7 @@ button.tile-icon {
 
 .tile-text span {
   color: var(--quiet);
-  font-size: 0.95rem;
+  font-size: 0.95em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -677,6 +696,137 @@ h3 {
 .views,
 .map-bar nav {
   padding: 0.25rem;
+}
+
+.shell {
+  flex: 1;
+  display: flex;
+}
+
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side {
+  flex: none;
+  width: 16rem;
+  contain: size; /* a long list scrolls and never makes the page taller */
+}
+
+.side nav {
+  position: sticky;
+  top: 0;
+  flex-direction: column;
+  max-height: min(100%, 100dvh);
+  padding: 1.5rem 0 1rem 1.5rem;
+  overflow: hidden auto;
+}
+
+.side section {
+  display: grid;
+}
+
+.side h2 {
+  padding: 1rem 0.75rem 0.25rem;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.side a {
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.25rem 0.75rem;
+  color: inherit;
+  font-weight: 400;
+  white-space: normal;
+}
+
+.side .lit {
+  display: grid;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--lit);
+  color: #1b1f24;
+}
+
+.view-choice select {
+  max-width: 14rem;
+}
+
+.bottom-bar {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  gap: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.bottom-bar a {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  height: var(--bar);
+  padding: 0;
+  border-radius: 0;
+  color: var(--quiet);
+  font-size: 0.8rem;
+}
+
+.bottom-bar [aria-current="page"] {
+  color: var(--accent);
+}
+
+fieldset {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.view-form {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.view-form .views {
+  justify-self: start;
+}
+
+.view-form .fields {
+  width: 100%;
+}
+
+.space-choice {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.space-choice details {
+  margin-inline-start: 2.1rem;
+  padding: 0;
+  border: 0;
+}
+
+.space-choice summary {
+  align-content: center;
+  color: var(--quiet);
+}
+
+.setting select {
+  width: auto;
 }
 
 .map {
@@ -1030,6 +1180,34 @@ h3 {
   }
 }
 
+[data-screen="phone"] {
+  --bar: 3.75rem;
+}
+
+[data-screen="phone"] #root {
+  padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom));
+}
+
+[data-screen="phone"] .page {
+  padding-bottom: 0.75rem;
+}
+
+[data-screen="phone"] .map {
+  min-height: 13rem;
+}
+
+/* Operating from below, where the thumb is. */
+[data-screen="phone"] .sheet {
+  width: 100%;
+  max-width: 100%;
+  margin: auto 0 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+
+[data-screen="phone"] .sheet-body {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
 @media (max-width: 60rem) {
   .editor-body {
     grid-template-columns: minmax(0, 1fr);
@@ -1056,45 +1234,10 @@ h3 {
     font-size: 1.25rem;
   }
 
-  header {
-    flex-wrap: wrap;
-  }
-
-  header .views {
-    order: 1;
-    flex-basis: 100%;
-    margin-inline-end: 0.75rem;
-  }
-
-  header .views a {
-    flex: 1;
-    justify-content: center;
-  }
-
   .editor [role="toolbar"] {
     flex-wrap: nowrap;
     overflow-x: auto;
     white-space: nowrap;
-  }
-
-  header .actions {
-    flex-wrap: nowrap;
-    gap: 0;
-  }
-
-  header .actions > * {
-    padding-inline: 0.75rem;
-  }
-
-  .sheet {
-    width: 100%;
-    max-width: 100%;
-    margin: auto 0 0;
-    border-radius: 1.5rem 1.5rem 0 0;
-  }
-
-  .sheet-body {
-    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
   }
 
   .suggestions li {

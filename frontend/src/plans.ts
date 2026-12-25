@@ -63,7 +63,10 @@ function above(spaces: Space[], id: number | null): number[] {
 }
 
 /** The plan that shows a room or floor: its own, else one above, inside, or with its devices. */
-export function planFor({ plans, spaces, devices }: Home, spaceId: number | null): Plan | null {
+export function planFor(
+  { plans, spaces, devices }: Pick<Home, 'plans' | 'spaces' | 'devices'>,
+  spaceId: number | null,
+): Plan | null {
   if (spaceId === null) return null;
   for (const id of above(spaces, spaceId)) {
     const plan = plans.find((candidate) => candidate.space_id === id);

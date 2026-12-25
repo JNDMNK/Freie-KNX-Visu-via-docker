@@ -39,6 +39,8 @@ const SHAPES: Record<string, ReactNode> = {
   pump: <path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 7l12 5-12 5" />,
   arrow: <path d="M4 12h15M13 6l6 6-6 6" />,
   star: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" />,
+  plan: <path d="M3.5 5l5.5-2 6 2 5.5-2v16l-5.5 2-6-2-5.5 2zM9 3v16M15 5v16" />,
+  more: <path d="M4 6.5h16M4 12h16M4 17.5h16" />,
   room: <path d="M4 20V9l8-5 8 5v11zM10 20v-6h4v6" />,
 };
 
