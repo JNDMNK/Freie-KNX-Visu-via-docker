@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.0.1...v0.1.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add devices and room view ([#7](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/7)) ([d1e5eae](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/d1e5eaee81308e90bd3a2bbdeb9264067111e476))
+* add floor plans with editor and map view ([#8](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/8)) ([f8ce518](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/f8ce518095dfafca77177ccfc501988ede625bec))
+
 ## 0.0.1 (2026-12-24)
 
 
