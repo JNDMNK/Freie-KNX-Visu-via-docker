@@ -4,7 +4,7 @@ import type { Device } from '../api';
 import { useCommand } from '../command';
 import { ErrorText } from '../errors';
 import { point, statusOf, toggle } from '../home';
-import { Icon } from '../icons';
+import { Icon, iconFor } from '../icons';
 import { useLive } from '../live';
 import { Dialog } from './Dialog';
 
@@ -17,7 +17,7 @@ export function DeviceTile({ device }: { device: Device }) {
   const [open, setOpen] = useState(false);
   const status = statusOf(device, points, online);
   const next = toggle(device, points, online);
-  const icon = device.kind === 'window' && status.active ? 'windowActive' : device.kind;
+  const icon = iconFor(device.kind, status.active);
   const shown = command.phase === 'pending' ? t('device.pending') : status.text;
   const showsDetails = open || Boolean(command.asking);
 
@@ -45,36 +45,53 @@ export function DeviceTile({ device }: { device: Device }) {
       </button>
       {!showsDetails && <ErrorText error={command.error} />}
       {showsDetails && (
-        <Dialog
-          title={device.name}
+        <DeviceDialog
+          device={device}
+          command={command}
           onClose={() => {
             command.cancel();
             setOpen(false);
           }}
-        >
-          <p className="status" role="status">
-            {shown}
-            {command.phase === 'silent' && ` · ${t('device.silent')}`}
-          </p>
-          {command.asking ? (
-            <>
-              <p>{t('device.confirm')}</p>
-              <div className="actions">
-                <button type="button" onClick={command.confirm}>
-                  {t('device.yes')}
-                </button>
-                <button type="button" className="quiet" onClick={command.cancel}>
-                  {t('common.cancel')}
-                </button>
-              </div>
-            </>
-          ) : (
-            <Controls device={device} command={command} />
-          )}
-          <ErrorText error={command.error} />
-        </Dialog>
+        />
       )}
     </li>
+  );
+}
+
+interface DialogProps {
+  device: Device;
+  command: Command;
+  onClose: () => void;
+}
+
+/** Everything a device can do. Tiles and map symbols open the same one. */
+export function DeviceDialog({ device, command, onClose }: DialogProps) {
+  const { t } = useTranslation();
+  const { points, online } = useLive();
+  const pending = command.phase === 'pending';
+  return (
+    <Dialog title={device.name} onClose={onClose}>
+      <p className="status" role="status">
+        {pending ? t('device.pending') : statusOf(device, points, online).text}
+        {command.phase === 'silent' && ` · ${t('device.silent')}`}
+      </p>
+      {command.asking ? (
+        <>
+          <p>{t('device.confirm')}</p>
+          <div className="actions">
+            <button type="button" onClick={command.confirm}>
+              {t('device.yes')}
+            </button>
+            <button type="button" className="quiet" onClick={command.cancel}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <Controls device={device} command={command} />
+      )}
+      <ErrorText error={command.error} />
+    </Dialog>
   );
 }
 

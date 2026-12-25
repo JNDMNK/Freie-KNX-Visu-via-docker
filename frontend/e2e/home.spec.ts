@@ -26,7 +26,7 @@ test('sets up rooms from suggestions and operates them', async ({ page, browser 
   // The start page and a room, on a second screen without reloading.
   const second = await (await browser.newContext()).newPage();
   await signIn(second, '');
-  await page.getByRole('link', { name: 'Räume', exact: true }).click();
+  await page.getByRole('link', { name: 'Zur Ansicht' }).click();
   await page.getByRole('link', { name: /Küche/ }).click();
   await expect(page.getByRole('heading', { name: 'Küche' })).toBeVisible();
   const light = tile(page, 'Deckenlicht');

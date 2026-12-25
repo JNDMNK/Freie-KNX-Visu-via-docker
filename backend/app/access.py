@@ -3,7 +3,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .models import Device, Space, User
+from .models import Device, FloorPlan, Space, User
+from .plans import Symbol, Visible, symbols_of
 
 
 @dataclass(frozen=True)
@@ -44,3 +45,26 @@ def visible_home(
         [space for space in spaces if not is_hidden(space.id)],
         [device for device in devices if not device.hidden and not is_hidden(device.space_id)],
     )
+
+
+def can_see_plan(user: User, plan: FloorPlan) -> bool:
+    return user.role == "admin"  # granted views come with milestone 6
+
+
+def visible_plans(
+    user: User,
+    plans: Sequence[FloorPlan],
+    spaces: Sequence[Space],
+    devices: Sequence[Device],
+) -> list[tuple[FloorPlan, list[Symbol]]]:
+    """Published plans with the symbols that lead to something this user may see."""
+    shown = [plan for plan in plans if plan.published is not None and can_see_plan(user, plan)]
+    visible = Visible(
+        devices={device.id for device in devices},
+        plans={plan.id for plan in shown},
+        spaces={space.id for space in spaces},
+    )
+    return [
+        (plan, [symbol for symbol in symbols_of(plan.published) if visible.shows(symbol)])
+        for plan in shown
+    ]

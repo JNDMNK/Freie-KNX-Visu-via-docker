@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, type DeviceSetup } from '../api';
+import { type AdminPlan, api, type DeviceSetup } from '../api';
 import { ErrorText } from '../errors';
 import { useTask } from '../task';
 import { DevicesCard } from './DevicesCard';
@@ -9,14 +9,16 @@ import { KnxCard } from './KnxCard';
 import { KnxDatapointsCard } from './KnxDatapointsCard';
 import { MonitorCard } from './MonitorCard';
 import { PanelTestCard } from './PanelTestCard';
+import { PlanEditor } from './PlanEditor';
+import { PlansCard } from './PlansCard';
 import { RoomsCard } from './RoomsCard';
 import { SimulatorCard } from './SimulatorCard';
 import { SuggestionsCard } from './SuggestionsCard';
 import { UpdateCard } from './UpdateCard';
 
-const TABS = ['knx', 'raeume', 'simulator', 'system'] as const;
+const TABS = ['knx', 'raeume', 'grundrisse', 'simulator', 'system'] as const;
 
-export function AdminPage({ tab = 'knx' }: { tab?: string }) {
+export function AdminPage({ tab = 'knx', item }: { tab?: string; item?: string }) {
   const { t } = useTranslation();
   const [imports, setImports] = useState(0);
   return (
@@ -42,6 +44,7 @@ export function AdminPage({ tab = 'knx' }: { tab?: string }) {
           </>
         )}
         {tab === 'raeume' && <RoomSetup />}
+        {tab === 'grundrisse' && <PlanSetup id={item} />}
         {tab === 'simulator' && <SimulatorCard />}
         {tab === 'system' && (
           <>
@@ -69,4 +72,25 @@ function RoomSetup() {
       <SuggestionsCard setup={setup} reload={reload} />
     </>
   );
+}
+
+function PlanSetup({ id }: { id?: string }) {
+  const [setup, setSetup] = useState<DeviceSetup | null>(null);
+  const [plans, setPlans] = useState<AdminPlan[]>([]);
+  const { error, run } = useTask();
+  const reload = useCallback(async () => {
+    const [devices, all] = await Promise.all([api.deviceSetup(), api.plans()]);
+    setPlans(all);
+    setSetup(devices);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the editor saved something meanwhile
+  useEffect(() => {
+    void run(reload);
+  }, [run, reload, id]);
+  if (!setup) return <ErrorText error={error} />;
+  const plan = plans.find((candidate) => String(candidate.id) === id);
+  if (plan) {
+    return <PlanEditor key={plan.id} plan={plan} plans={plans} setup={setup} reload={reload} />;
+  }
+  return <PlansCard plans={plans} setup={setup} reload={reload} />;
 }

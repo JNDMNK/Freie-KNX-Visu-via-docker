@@ -1,32 +1,30 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, type Device, type Home } from '../api';
-import { ErrorText } from '../errors';
+import type { Device, Home } from '../api';
 import { CATEGORIES, type Room, roomsOf, summarize } from '../home';
 import { Icon } from '../icons';
 import { useLive } from '../live';
-import { useTask } from '../task';
+import { planFor } from '../plans';
 import { DeviceTile } from './DeviceTile';
 import { Dialog } from './Dialog';
 
-/** `room` is the id from the address: undefined for the start page, "0" for devices without a room. */
-export function HomePage({ room: roomId, isAdmin }: { room?: string; isAdmin: boolean }) {
-  const { t } = useTranslation();
-  const { generation } = useLive();
-  const [home, setHome] = useState<Home | null>(null);
-  const { error, run } = useTask();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the server starts over after changes
-  useEffect(() => {
-    void run(async () => setHome(await api.home()));
-  }, [run, generation]);
+interface Props {
+  home: Home;
+  /** The id of a building or floor to show first. */
+  place?: string;
+  isAdmin: boolean;
+}
 
-  if (!home) return <main className="home">{error ? <ErrorText error={error} /> : null}</main>;
+export function HomePage({ home, place: placeId, isAdmin }: Props) {
+  const { t } = useTranslation();
   const rooms = roomsOf(home);
-  const room = rooms.find((candidate) => String(candidate.id ?? 0) === roomId);
-  if (roomId !== undefined && room) return <RoomPage room={room} />;
+  const target = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when another place is asked for
+  useEffect(() => target.current?.scrollIntoView(), [placeId]);
 
   const favorites = home.devices.filter((device) => device.favorite);
   const places = [...new Set(rooms.map((item) => item.place))];
+  const wanted = rooms.find((item) => item.path.includes(Number(placeId)))?.place;
   return (
     <main className="home">
       <Overview devices={home.devices} />
@@ -38,7 +36,7 @@ export function HomePage({ room: roomId, isAdmin }: { room?: string; isAdmin: bo
       )}
       {favorites.length > 0 && <Tiles title={t('home.favorites')} devices={favorites} />}
       {places.map((place) => (
-        <section key={place} className="group">
+        <section key={place} className="group" ref={place === wanted ? target : undefined}>
           <h2>{place || t(places.length > 1 ? 'home.otherRooms' : 'home.rooms')}</h2>
           <ul className="tiles">
             {rooms
@@ -53,14 +51,26 @@ export function HomePage({ room: roomId, isAdmin }: { room?: string; isAdmin: bo
   );
 }
 
-function RoomPage({ room }: { room: Room }) {
+/** `id` 0 stands for the devices without a room. */
+export function RoomPage({ home, id }: { home: Home; id: number }) {
   const { t } = useTranslation();
+  const room = roomsOf(home).find((candidate) => (candidate.id ?? 0) === id);
+  if (!room) {
+    return (
+      <main className="home">
+        <p>{t('home.noSuchRoom')}</p>
+        <a href="#/raeume">‹ {t('home.back')}</a>
+      </main>
+    );
+  }
+  const plan = planFor(home, room.id);
   return (
     <main className="home">
       <div className="room-title">
-        <a href="#/">‹ {t('home.back')}</a>
+        <a href="#/raeume">‹ {t('home.back')}</a>
         <h2>{room.name}</h2>
         {room.place && <span className="hint">{room.place}</span>}
+        {plan && <a href={`#/karte/${plan.id}`}>{t('map.show')}</a>}
       </div>
       <Overview devices={room.devices} />
       {room.devices.length === 0 && <p>{t('home.emptyRoom')}</p>}

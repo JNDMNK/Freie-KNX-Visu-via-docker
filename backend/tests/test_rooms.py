@@ -238,7 +238,7 @@ def test_others_see_and_change_nothing(
     guest = make_client()
     assert guest.get("/api/home").status_code == 401
     guest.post("/api/login", json={"username": "Gast", "password": PASSWORD})
-    assert guest.get("/api/home").json() == {"spaces": [], "devices": []}
+    assert guest.get("/api/home").json() == {"spaces": [], "devices": [], "plans": []}
     for method, path in (
         ("GET", "rooms"),
         ("GET", "suggestions"),
@@ -252,6 +252,23 @@ def test_others_see_and_change_nothing(
         ("DELETE", "devices/1"),
     ):
         assert guest.request(method, f"/api/admin/{path}").status_code == 403
+
+
+def test_finds_the_other_datapoints_of_a_device(admin: TestClient) -> None:
+    admin.put("/api/admin/simulator", json={"enabled": True})
+    found = {
+        point["name"]: point["id"] for point in admin.get("/api/admin/rooms").json()["datapoints"]
+    }
+
+    def match(name: str, kind: str) -> set[str]:
+        url = f"/api/admin/suggestions/slots?datapoint_id={found[name]}&kind={kind}"
+        return set(admin.get(url).json())
+
+    lamp = next(name for name in found if name.startswith("Wohnzimmer Stehlampe"))
+    assert match(lamp, "light") == {"switch", "switch_status", "brightness", "brightness_status"}
+    assert match(lamp, "switch") == {"switch", "switch_status"}
+    blind = next(name for name in found if name.startswith("Wohnzimmer Jalousie"))
+    assert {"move", "stop", "position_status", "slat"} <= match(blind, "blind")
 
 
 def test_many_suggestions_fit_into_one_request(admin: TestClient) -> None:

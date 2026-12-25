@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from .devices import KINDS
 from .drivers.base import ValueType
 from .knx_project import Project
 from .models import Datapoint, Space
@@ -83,8 +84,7 @@ def suggest_devices(
 
     groups: dict[str, list[Datapoint]] = {}
     for point in free.values():
-        base = SEPARATORS.sub(" ", PURPOSE.sub(" ", point.name)).strip()
-        groups.setdefault(base.casefold(), []).append(point)
+        groups.setdefault(_base(point), []).append(point)
     for members in groups.values():
         device = _control(members, members[0].name)
         if device:
@@ -98,6 +98,23 @@ def suggest_devices(
             _name_it(device, STATUS.sub(" ", point.name), spaces)
             found.append(device)
     return found
+
+
+def match_slots(point: Datapoint, points: Sequence[Datapoint], kind: str) -> dict[str, int]:
+    """The slots for a device of this kind that uses `point`, by the names of the datapoints."""
+    base = _base(point)
+    # The chosen one first, so it wins over others that fit as well.
+    members = [point, *(other for other in points if other is not point and _base(other) == base)]
+    device = _control(members, kind)
+    if device is None or (device.kind == "blind") != (kind == "blind"):
+        return {}
+    allowed = KINDS[kind].slots
+    return {slot: point_id for slot, point_id in device.slots.items() if slot in allowed}
+
+
+def _base(point: Datapoint) -> str:
+    """The name without the words for its purpose, the same for all that belong together."""
+    return SEPARATORS.sub(" ", PURPOSE.sub(" ", point.name)).strip().casefold()
 
 
 def _take(free: dict[int, Datapoint], device: Suggestion) -> None:

@@ -135,11 +135,13 @@ export interface Room {
   name: string;
   /** Building and floor above it. */
   place: string;
+  /** The ids of the spaces above it. */
+  path: number[];
   devices: Device[];
 }
 
 /** All rooms in order. Buildings and floors only count when they contain devices themselves. */
-export function roomsOf(home: Home): Room[] {
+export function roomsOf(home: Pick<Home, 'spaces' | 'devices'>): Room[] {
   const spaces = new Map(home.spaces.map((space) => [space.id, space]));
   const children = (parent: number | null) =>
     home.spaces.filter((space) =>
@@ -148,19 +150,31 @@ export function roomsOf(home: Home): Room[] {
         : space.parent_id === parent,
     );
   const rooms: Room[] = [];
-  const visit = (space: Space, above: string[]) => {
+  const visit = (space: Space, above: Space[]) => {
     const devices = home.devices.filter((device) => device.space_id === space.id);
     if (devices.length > 0 || !isContainer(space)) {
-      rooms.push({ id: space.id, name: space.name, place: above.join(' · '), devices });
+      rooms.push({
+        id: space.id,
+        name: space.name,
+        place: above.map((item) => item.name).join(' · '),
+        path: above.map((item) => item.id),
+        devices,
+      });
     }
-    for (const child of children(space.id)) visit(child, [...above, space.name]);
+    for (const child of children(space.id)) visit(child, [...above, space]);
   };
   for (const space of children(null)) visit(space, []);
   const homeless = home.devices.filter(
     (device) => device.space_id === null || !spaces.has(device.space_id),
   );
   if (homeless.length > 0) {
-    rooms.push({ id: null, name: i18next.t('home.noRoom'), place: '', devices: homeless });
+    rooms.push({
+      id: null,
+      name: i18next.t('home.noRoom'),
+      place: '',
+      path: [],
+      devices: homeless,
+    });
   }
   return rooms;
 }

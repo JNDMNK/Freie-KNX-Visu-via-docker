@@ -149,12 +149,50 @@ export interface Device {
 
 export type DeviceInput = Omit<Device, 'id' | 'category'> & { source_id?: string | null };
 
+/** Shows one device, or leads to another plan or room. Places are fractions of the plan. */
+export interface PlanSymbol {
+  id: string;
+  device_id: number | null;
+  plan_id: number | null;
+  space_id: number | null;
+  x: number;
+  y: number;
+  /** Fraction of the width of the plan. */
+  size: number;
+  rotation: number;
+  icon: string | null;
+  label: 'none' | 'name' | 'status' | 'both';
+  /** Replaces the name. */
+  text: string;
+  color_on: string | null;
+  color_off: string | null;
+}
+
+export interface Plan {
+  id: number;
+  name: string;
+  space_id: number | null;
+  width: number;
+  height: number;
+  /** The address of the picture. */
+  image: string;
+  symbols: PlanSymbol[];
+}
+
+/** `symbols` is the draft here. */
+export interface AdminPlan extends Plan {
+  published: boolean;
+  /** The draft differs from what users see. */
+  changed: boolean;
+}
+
 export interface Home {
   spaces: Space[];
   devices: Device[];
+  plans: Plan[];
 }
 
-export interface DeviceSetup extends Home {
+export interface DeviceSetup extends Omit<Home, 'plans'> {
   kinds: Record<
     string,
     { category: string; slots: Record<string, { types: string[]; command: boolean }> }
@@ -191,7 +229,7 @@ async function request<T>(
   headers: Record<string, string> = {},
 ): Promise<T> {
   let response: Response;
-  const isFile = body instanceof File;
+  const isFile = body instanceof Blob;
   try {
     response = await fetch(`/api${path}`, {
       method,
@@ -236,6 +274,24 @@ export const api = {
     request<Space>('PUT', `/admin/spaces/${id}`, input),
   deleteSpace: (id: number) => request<void>('DELETE', `/admin/spaces/${id}`),
   orderSpaces: (ids: number[]) => request<void>('PUT', '/admin/spaces/order', { ids }),
+  plans: () => request<AdminPlan[]>('GET', '/admin/plans'),
+  addPlan: (name: string, picture: Blob) =>
+    request<AdminPlan>('POST', `/admin/plans/image?name=${encodeURIComponent(name)}`, picture),
+  changePlanPicture: (id: number, picture: Blob) =>
+    request<AdminPlan>('PUT', `/admin/plans/${id}/image`, picture),
+  changePlan: (id: number, input: Pick<Plan, 'name' | 'space_id'>) =>
+    request<AdminPlan>('PUT', `/admin/plans/${id}`, input),
+  orderPlans: (ids: number[]) => request<void>('PUT', '/admin/plans/order', { ids }),
+  savePlanDraft: (id: number, symbols: PlanSymbol[]) =>
+    request<AdminPlan>('PUT', `/admin/plans/${id}/draft`, { symbols }),
+  publishPlan: (id: number) => request<AdminPlan>('POST', `/admin/plans/${id}/publish`),
+  discardPlanDraft: (id: number) => request<AdminPlan>('POST', `/admin/plans/${id}/discard`),
+  deletePlan: (id: number) => request<void>('DELETE', `/admin/plans/${id}`),
+  matchingSlots: (datapoint: number, kind: string) =>
+    request<Record<string, number>>(
+      'GET',
+      `/admin/suggestions/slots?datapoint_id=${datapoint}&kind=${kind}`,
+    ),
   suggestions: () => request<Suggestion[]>('GET', '/admin/suggestions'),
   addDevices: (inputs: DeviceInput[]) => request<Device[]>('POST', '/admin/devices', inputs),
   changeDevice: (id: number, input: DeviceInput) =>
