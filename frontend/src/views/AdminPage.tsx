@@ -12,6 +12,7 @@ import { ImportCard } from './ImportCard';
 import { KnxCard } from './KnxCard';
 import { KnxDatapointsCard } from './KnxDatapointsCard';
 import { MonitorCard } from './MonitorCard';
+import { MqttPage } from './MqttPage';
 import { PanelsCard } from './PanelsCard';
 import { PanelTestCard } from './PanelTestCard';
 import { PlanEditor } from './PlanEditor';
@@ -27,6 +28,7 @@ import { ViewsCard } from './ViewsCard';
 const TABS = [
   'einrichtung',
   'knx',
+  'mqtt',
   'raeume',
   'grundrisse',
   'zeit',
@@ -93,6 +95,7 @@ export function AdminPage({ tab = 'einrichtung', item, username, onSignedOut }: 
             <MonitorCard />
           </>
         )}
+        {tab === 'mqtt' && <MqttPage />}
         {tab === 'raeume' && <RoomSetup />}
         {tab === 'grundrisse' && <PlanSetup id={item} />}
         {tab === 'zeit' && <SchedulesPage />}

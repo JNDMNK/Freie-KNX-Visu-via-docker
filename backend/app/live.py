@@ -39,7 +39,7 @@ class Point:
 class ReadingState(StrEnum):
     UNKNOWN = "unknown"  # nothing reported since the start
     CURRENT = "current"
-    STALE = "stale"  # the connection was lost after this report
+    STALE = "stale"  # the connection or the device was lost after this report
 
 
 @dataclass(frozen=True)
@@ -125,6 +125,10 @@ class _Run:
         point = self.points.get(address)
         if point and point.spec.readable and self.state is DriverState.CONNECTED:
             self.hub._store(point, Reading(value, ReadingState.CURRENT, utcnow()))
+
+    def value_lost(self, address: str) -> None:
+        if point := self.points.get(address):
+            self.hub._mark_stale([point])
 
     async def _read(self, points: list[Point]) -> None:
         assert self.driver  # noqa: S101 - set before the driver starts

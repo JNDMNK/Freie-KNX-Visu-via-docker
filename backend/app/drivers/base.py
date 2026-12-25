@@ -73,6 +73,9 @@ class DriverSink(Protocol):
     def value_reported(self, address: str, value: Value) -> None:
         """Report what the external system said, never a value that was only sent."""
 
+    def value_lost(self, address: str) -> None:
+        """This value is no longer certain, although the connection is fine."""
+
 
 class Driver(ABC):
     # Pause between two reads after connecting, so a slow bus is not flooded.

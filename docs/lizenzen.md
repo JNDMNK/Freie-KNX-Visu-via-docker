@@ -9,6 +9,7 @@ die unveränderte Version. Diese Seite ist keine Rechtsberatung.
 | Paket | Lizenz |
 | --- | --- |
 | FastAPI, SQLAlchemy, Alembic, argon2-cffi, xknx | MIT |
+| aiomqtt, paho-mqtt | BSD-3-Clause (paho-mqtt wahlweise EPL-2.0) |
 | cryptography | Apache-2.0 oder BSD-3-Clause |
 | Uvicorn, HTTPX, Jinja, websockets, segno | BSD-3-Clause |
 | React, i18next, react-i18next | MIT |

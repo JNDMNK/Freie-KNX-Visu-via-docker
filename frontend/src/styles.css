@@ -364,7 +364,12 @@ details ul {
   flex: 1 1 14rem;
 }
 
+.sample {
+  overflow-wrap: anywhere;
+}
+
 .address {
+  text-align: start;
   display: block;
   min-height: 44px;
   padding: 0;
