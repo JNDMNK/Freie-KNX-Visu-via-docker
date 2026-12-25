@@ -63,6 +63,44 @@ test('scenes get their own page, and the log knows who started one', async ({ pa
   await expect(row).toContainText('Gesendet');
 });
 
+test('a schedule follows the sun and can be tried out', async ({ page }) => {
+  await signIn(page, 'verwaltung/zeit');
+  const schedules = page.getByRole('region', { name: 'Zeitschaltuhren' });
+  const place = page.getByRole('region', { name: 'Zeitzone und Standort' });
+  await expect(place.getByLabel(/^Zeitzone/)).toHaveValue('Europe/Berlin');
+  await place.getByLabel(/^Standort/).fill('52.5200, 13.4050');
+  await place.getByRole('button', { name: 'Speichern' }).click();
+  await expect(place).toContainText('Sonne heute');
+
+  await schedules.getByRole('button', { name: 'Zeitschaltuhr anlegen' }).click();
+  await schedules.getByLabel('Name').fill('Jalousie abends');
+  await schedules.getByLabel('Auslöser').selectOption('Sonnenuntergang');
+  await schedules.getByLabel(/^Verschiebung/).fill('15');
+  await schedules.getByLabel(/^Spätestens/).fill('21:30');
+  await schedules.getByRole('button', { name: 'Sonntag' }).click();
+  await schedules.getByLabel('Gerät hinzufügen').selectOption('Jalousie');
+  await schedules.getByRole('combobox', { name: /^Jalousie/ }).selectOption('Position');
+  await schedules.getByRole('spinbutton', { name: /^Jalousie/ }).fill('80');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expectNoSidewaysScrolling(page);
+  await schedules.getByRole('button', { name: 'Speichern' }).click();
+
+  const entry = schedules.getByRole('listitem');
+  await expect(entry).toContainText('15 Minuten nach Sonnenuntergang, spätestens 21:30 Uhr');
+  await expect(entry).toContainText('Jalousie: Position 80 %');
+  await expect(entry).toContainText('Nächstes Mal');
+  await expectNoSidewaysScrolling(page);
+  await entry.getByRole('button', { name: 'Jalousie abends jetzt ausführen' }).click();
+  await expect(schedules.getByRole('status')).toContainText('Alle Befehle gesendet');
+  await entry.getByLabel('Jalousie abends eingeschaltet').click();
+  await expect(entry).toContainText('Ausgeschaltet');
+
+  await page.goto('/#/verwaltung/protokoll');
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Zeitschaltuhr Jalousie abends' }),
+  ).toContainText('80 %');
+});
+
 test('brings an earlier state back from a file', async ({ page }) => {
   await signIn(page, 'verwaltung/sicherung');
   const create = page.getByRole('region', { name: 'Sicherung herunterladen' });

@@ -2,6 +2,8 @@ export interface SessionState {
   setup_required: boolean;
   user: { username: string; role: 'admin' | 'user' } | null;
   version: string | null;
+  /** Of the house, for every time shown. */
+  timezone: string | null;
 }
 
 export interface UpdateStatus {
@@ -315,7 +317,7 @@ export interface Activity {
   id: number;
   at: string;
   who: string;
-  is_panel: boolean;
+  source: 'user' | 'panel' | 'schedule';
   device: string;
   room: string | null;
   /** What was operated. Null for a datapoint without a device. */
@@ -325,6 +327,51 @@ export interface Activity {
   value: boolean | number | string | null;
   /** Why it was refused. */
   error: string | null;
+}
+
+export interface ScheduleAction {
+  device_id: number;
+  slot: string;
+  value: boolean | number | string;
+}
+
+/** Minutes count from midnight at the house. */
+export interface ScheduleInput {
+  name: string;
+  enabled: boolean;
+  /** 0 is Monday. */
+  days: number[];
+  start: 'time' | 'sunrise' | 'sunset';
+  minute: number;
+  /** Minutes after the sun event, or before it if negative. */
+  offset: number;
+  earliest: number | null;
+  latest: number | null;
+  actions: ScheduleAction[];
+}
+
+export interface Schedule extends ScheduleInput {
+  id: number;
+  next_run: string | null;
+  last_run_at: string | null;
+  last_error: string | null;
+}
+
+export interface PlaceInput {
+  timezone: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface Place extends PlaceInput {
+  /** Of today. Null without a position, or when the sun does not rise. */
+  sunrise: string | null;
+  sunset: string | null;
+}
+
+export interface ScheduleSetup {
+  place: Place;
+  schedules: Schedule[];
 }
 
 export interface StoredBackup {
@@ -489,6 +536,16 @@ export const api = {
       'GET',
       `/admin/activity?search=${encodeURIComponent(search)}${before === null ? '' : `&before=${before}`}`,
     ),
+  schedules: () => request<ScheduleSetup>('GET', '/admin/schedules'),
+  addSchedule: (input: ScheduleInput) => request<Schedule>('POST', '/admin/schedules', input),
+  changeSchedule: (id: number, input: ScheduleInput) =>
+    request<Schedule>('PUT', `/admin/schedules/${id}`, input),
+  enableSchedule: (id: number, enabled: boolean) =>
+    request<void>('PUT', `/admin/schedules/${id}/enabled`, { enabled }),
+  deleteSchedule: (id: number) => request<void>('DELETE', `/admin/schedules/${id}`),
+  runSchedule: (id: number) =>
+    request<{ error: string | null }>('POST', `/admin/schedules/${id}/run`),
+  changePlace: (input: PlaceInput) => request<Place>('PUT', '/admin/place', input),
   backups: () => request<StoredBackup[]>('GET', '/admin/backups'),
   createBackup: (password: string, file_password: string) =>
     request<Blob>('POST', '/admin/backups', { password, file_password }),

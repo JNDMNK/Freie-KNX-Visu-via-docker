@@ -19,7 +19,7 @@ class ActivityOut(BaseModel):
     id: int
     at: datetime
     who: str
-    is_panel: bool
+    source: str
     device: str
     room: str | None
     slot: str | None

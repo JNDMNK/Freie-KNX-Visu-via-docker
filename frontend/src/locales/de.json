@@ -156,7 +156,8 @@
     "zugriff": "Zugriff von außen",
     "einrichtung": "Einrichtung",
     "protokoll": "Protokoll",
-    "sicherung": "Sicherung"
+    "sicherung": "Sicherung",
+    "zeit": "Zeitschaltuhren"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -492,7 +493,10 @@
     "backup_invalid": "Diese Datei ist keine gültige Sicherung oder sie ist beschädigt.",
     "backup_password_wrong": "Das Passwort der Datei stimmt nicht, oder die Datei ist beschädigt.",
     "backup_newer": "Die Sicherung stammt aus einer neueren Version. Bitte aktualisiere zuerst die App.",
-    "backup_missing": "Diese Sicherung gibt es nicht mehr."
+    "backup_missing": "Diese Sicherung gibt es nicht mehr.",
+    "place_missing": "Für Sonnenaufgang und Sonnenuntergang fehlt der Standort. Trage ihn unter „Zeitzone und Standort“ ein.",
+    "schedule_invalid": "Diese Zeitschaltuhr ist so nicht möglich. Prüfe Zeiten und Geräte.",
+    "device_changed": "Ein Gerät kann diesen Befehl nicht mehr. Bitte öffne die Zeitschaltuhr und wähle neu."
   },
   "map": {
     "plans": "Grundrisse",
@@ -884,7 +888,11 @@
     "result": "Ergebnis",
     "sent": "Gesendet",
     "invalid": "Ungültiger Wert",
-    "panel": "Panel {{name}}"
+    "source": {
+      "user": "{{name}}",
+      "panel": "Panel {{name}}",
+      "schedule": "Zeitschaltuhr {{name}}"
+    }
   },
   "backup": {
     "title": "Sicherung herunterladen",
@@ -949,5 +957,81 @@
       "title": "Zugriff über eine Domain",
       "text": "Für die Nutzung von unterwegs über deinen Reverse Proxy."
     }
+  },
+  "schedules": {
+    "title": "Zeitschaltuhren",
+    "intro": "Schaltet Geräte zu einer Uhrzeit oder mit der Sonne. Ohne Verbindung wird nicht geschaltet und auch nichts nachgeholt.",
+    "noDevices": "Lege zuerst unter „Räume und Geräte“ ein Gerät an, das sich schalten lässt.",
+    "add": "Zeitschaltuhr anlegen",
+    "name": "Name",
+    "nameExample": "zum Beispiel Jalousien abends",
+    "days": "Tage",
+    "daily": "täglich",
+    "workdays": "Mo bis Fr",
+    "weekend": "Wochenende",
+    "day": {
+      "0": "Mo",
+      "1": "Di",
+      "2": "Mi",
+      "3": "Do",
+      "4": "Fr",
+      "5": "Sa",
+      "6": "So"
+    },
+    "dayLong": {
+      "0": "Montag",
+      "1": "Dienstag",
+      "2": "Mittwoch",
+      "3": "Donnerstag",
+      "4": "Freitag",
+      "5": "Samstag",
+      "6": "Sonntag"
+    },
+    "when": "Auslöser",
+    "start": {
+      "time": "Uhrzeit",
+      "sunrise": "Sonnenaufgang",
+      "sunset": "Sonnenuntergang"
+    },
+    "time": "Uhrzeit",
+    "at": "{{time}} Uhr",
+    "before_one": "{{count}} Minute vor {{event}}",
+    "before_other": "{{count}} Minuten vor {{event}}",
+    "after_one": "{{count}} Minute nach {{event}}",
+    "after_other": "{{count}} Minuten nach {{event}}",
+    "notBefore": "frühestens {{time}} Uhr",
+    "notAfter": "spätestens {{time}} Uhr",
+    "offset": "Verschiebung in Minuten",
+    "offsetHint": "Minus bedeutet früher, zum Beispiel -15.",
+    "earliest": "Frühestens (freiwillig)",
+    "latest": "Spätestens (freiwillig)",
+    "actions": "Geräte und Befehle",
+    "addDevice": "Gerät hinzufügen …",
+    "addSame_one": "{{count}} weiteres Gerät dieser Art mit demselben Befehl hinzufügen",
+    "addSame_other": "{{count}} weitere Geräte dieser Art mit demselben Befehl hinzufügen",
+    "remove": "{{name}} entfernen",
+    "changed": "Befehl nicht mehr möglich",
+    "repair": "Wähle für jedes Gerät einen Befehl oder entferne es.",
+    "enabled": "{{name}} eingeschaltet",
+    "off": "Ausgeschaltet",
+    "next": "Nächstes Mal: {{date}}",
+    "never": "Kein nächster Zeitpunkt",
+    "failed": "Am {{date}} nicht vollständig ausgeführt:",
+    "empty": "Keine Geräte mehr",
+    "run": "Jetzt ausführen",
+    "runNamed": "{{name}} jetzt ausführen",
+    "ran": "Alle Befehle gesendet."
+  },
+  "place": {
+    "title": "Zeitzone und Standort",
+    "timezone": "Zeitzone",
+    "timezoneHint": "Gilt für die Zeitschaltuhren und für alle Zeiten in der App.",
+    "position": "Standort (Breite, Länge)",
+    "positionHint": "Nur für Sonnenaufgang und Sonnenuntergang nötig. In Google Maps mit der rechten Maustaste auf dein Haus klicken und die Zahlen kopieren. Der Standort bleibt auf deinem Server.",
+    "invalid": "Bitte zwei Zahlen eingeben, zum Beispiel 52.5200, 13.4050.",
+    "here": "Standort dieses Geräts nehmen",
+    "today": "Sonne heute: Aufgang {{sunrise}} Uhr, Untergang {{sunset}} Uhr",
+    "noSun": "Heute geht die Sonne dort nicht auf oder nicht unter.",
+    "saved": "Gespeichert."
   }
 }

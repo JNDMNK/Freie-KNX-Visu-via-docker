@@ -24,6 +24,7 @@ from .api import (
     panels,
     plans,
     rooms,
+    schedules,
     two_factor,
     users,
     views,
@@ -37,6 +38,7 @@ from .middleware import guard
 from .panel import pages
 from .panel.routes import PANEL_DIR
 from .panel.routes import router as panel_router
+from .schedules import Scheduler
 from .secret_box import load_secret_box
 from .security import LoginLimiter
 
@@ -64,13 +66,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with DbSession(engine) as db:
             remote_access.apply(app, remote_access.read(db))
         await start_enabled(engine, hub, app.state.secret_box)
-        task = (
-            asyncio.create_task(update_check.run_forever(engine))
-            if settings.update_check_loop
-            else None
-        )
+        tasks = [asyncio.create_task(Scheduler(engine, hub).run_forever())]
+        if settings.update_check_loop:
+            tasks.append(asyncio.create_task(update_check.run_forever(engine)))
         yield
-        if task:
+        for task in tasks:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
@@ -108,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         live.router,
         home.router,
         rooms.router,
+        schedules.router,
         plans.router,
         users.router,
         views.router,

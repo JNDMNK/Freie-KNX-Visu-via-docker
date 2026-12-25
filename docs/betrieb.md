@@ -42,7 +42,7 @@ Text mit mindestens 32 Zeichen.
 
 ## Protokoll
 
-Unter „Verwaltung“ und „Protokoll“ steht, wer wann was geschaltet hat, auch über Panels. Einträge bleiben 90 Tage,
+Unter „Verwaltung“ und „Protokoll“ steht, wer wann was geschaltet hat, auch über Panels und Zeitschaltuhren. Einträge bleiben 90 Tage,
 höchstens 20.000. Wandtaster fehlen darin, weil KNX nicht meldet, wer gedrückt hat.
 
 ## Sicherheit

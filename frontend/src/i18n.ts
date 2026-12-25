@@ -12,10 +12,18 @@ void i18next.use(initReactI18next).init({
   initAsync: false,
 });
 
+// Of the house, as the admin set it. Until then the one of the browser.
+let timeZone: string | undefined;
+
+export function setTimeZone(name: string | null) {
+  timeZone = name ?? undefined;
+}
+
 export function formatDate(value: string): string {
   return new Date(value).toLocaleString(i18next.language, {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone,
   });
 }
 
@@ -24,11 +32,17 @@ export function formatDateTime(value: string): string {
   return new Date(value).toLocaleString(i18next.language, {
     dateStyle: 'short',
     timeStyle: 'medium',
+    timeZone,
   });
 }
 
 export function formatTime(value: string): string {
-  return new Date(value).toLocaleTimeString(i18next.language);
+  return new Date(value).toLocaleTimeString(i18next.language, { timeZone });
+}
+
+/** Hours and minutes. */
+export function formatClock(value: string): string {
+  return new Date(value).toLocaleTimeString(i18next.language, { timeStyle: 'short', timeZone });
 }
 
 /** A value of the bus in words. */

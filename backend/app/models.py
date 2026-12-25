@@ -194,7 +194,7 @@ class Activity(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     who: Mapped[str] = mapped_column(String(200))
-    is_panel: Mapped[bool]
+    source: Mapped[str] = mapped_column(String(16))  # what `who` is: user, panel or schedule
     device: Mapped[str] = mapped_column(String(200))
     room: Mapped[str | None] = mapped_column(String(200))
     slot: Mapped[str | None] = mapped_column(String(32))  # None: a datapoint without a device
@@ -202,6 +202,45 @@ class Activity(Base):
     unit: Mapped[str | None] = mapped_column(String(16))
     value: Mapped[Any] = mapped_column(JSON)
     error: Mapped[str | None] = mapped_column(String(64))  # why it was refused
+
+
+class Schedule(Base):
+    """Commands at a time of day or with the sun. Minutes count from midnight at the house."""
+
+    __tablename__ = "schedule"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    enabled: Mapped[bool]
+    days: Mapped[list[int]] = mapped_column(JSON)  # 0 = Monday
+    start: Mapped[str] = mapped_column(String(16))  # time, sunrise or sunset
+    minute: Mapped[int]
+    offset: Mapped[int]  # minutes before or after the sun event
+    earliest: Mapped[int | None]
+    latest: Mapped[int | None]
+    last_run_at: Mapped[datetime | None]
+    last_error: Mapped[str | None] = mapped_column(String(64))
+
+    actions: Mapped[list[ScheduleAction]] = relationship(
+        cascade="all, delete-orphan", order_by="ScheduleAction.position"
+    )
+
+
+class ScheduleAction(Base):
+    """One command for one device. It goes when the device goes."""
+
+    __tablename__ = "schedule_action"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    schedule_id: Mapped[int] = mapped_column(
+        ForeignKey("schedule.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int]
+    device_id: Mapped[int] = mapped_column(ForeignKey("device.id", ondelete="CASCADE"), index=True)
+    slot: Mapped[str] = mapped_column(String(32))
+    value: Mapped[Any] = mapped_column(JSON)
+
+    device: Mapped[Device] = relationship()
 
 
 class DeviceBinding(Base):

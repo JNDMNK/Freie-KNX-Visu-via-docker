@@ -17,6 +17,7 @@ import { PanelTestCard } from './PanelTestCard';
 import { PlanEditor } from './PlanEditor';
 import { PlansCard } from './PlansCard';
 import { RoomsCard } from './RoomsCard';
+import { SchedulesPage } from './SchedulesPage';
 import { SimulatorCard } from './SimulatorCard';
 import { SuggestionsCard } from './SuggestionsCard';
 import { UpdateCard } from './UpdateCard';
@@ -28,6 +29,7 @@ const TABS = [
   'knx',
   'raeume',
   'grundrisse',
+  'zeit',
   'ansichten',
   'benutzer',
   'panels',
@@ -93,6 +95,7 @@ export function AdminPage({ tab = 'einrichtung', item, username, onSignedOut }: 
         )}
         {tab === 'raeume' && <RoomSetup />}
         {tab === 'grundrisse' && <PlanSetup id={item} />}
+        {tab === 'zeit' && <SchedulesPage />}
         {tab === 'ansichten' && <ViewsCard />}
         {tab === 'benutzer' && <UsersCard username={username} />}
         {tab === 'simulator' && <SimulatorCard />}
