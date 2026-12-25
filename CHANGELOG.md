@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* read inverters and meters over Modbus ([#26](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/26)) ([4673e7c](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/4673e7c4ab2f6163f5816c81e0e22399a3e998b0))
+
 ## [0.9.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.8.0...v0.9.0) (2026-12-25)
 
 
