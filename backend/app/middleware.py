@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
-from .network import is_same_origin
+from .network import identify_client, is_same_origin, is_trusted
 
 type Next = Callable[[Request], Awaitable[Response]]
 
@@ -62,6 +62,11 @@ def _reject_unsafe(request: Request) -> Response | None:
 
 async def guard(request: Request, call_next: Next) -> Response:
     refusal = None if request.method in SAFE_METHODS else _reject_unsafe(request)
+    settings = request.app.state.settings
+    if identify_client(request, settings).via_proxy and not is_trusted(
+        request.client.host if request.client else "", settings
+    ):
+        request.app.state.seen_proxies.note(request)
     response = refusal or await call_next(request)
     path = request.url.path
     is_panel = path == "/panel" or path.startswith("/panel/")

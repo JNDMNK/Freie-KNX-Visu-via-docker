@@ -5,6 +5,7 @@ import { ErrorText } from '../errors';
 import { useInstall } from '../install';
 import { useTask } from '../task';
 import { MIN_PASSWORD_LENGTH } from './AccountForm';
+import { TwoFactorCard } from './TwoFactorCard';
 import { ViewChoice } from './ViewChoice';
 
 interface Props {
@@ -64,6 +65,7 @@ export function MorePage({ home, screen, isAdmin, onView, onKiosk, onLogout }: P
         </section>
       )}
       <PasswordCard />
+      <TwoFactorCard />
     </main>
   );
 }

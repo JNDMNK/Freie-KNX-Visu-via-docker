@@ -49,11 +49,11 @@ class Client:
         """
         if self.via_proxy:
             return False
-        address = _parse(self.ip)
+        address = parse_address(self.ip)
         return address is not None and any(address in net for net in LOCAL_NETWORKS)
 
 
-def _parse(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+def parse_address(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     try:
         address = ipaddress.ip_address(value.strip())
     except ValueError:
@@ -69,25 +69,26 @@ def is_same_origin(connection: HTTPConnection) -> bool:
     return origin is None or urlsplit(origin).hostname == connection.url.hostname
 
 
+def is_trusted(ip: str, settings: Settings) -> bool:
+    address = parse_address(ip)
+    return address is not None and any(address in net for net in settings.trusted_proxies)
+
+
 def identify_client(connection: HTTPConnection, settings: Settings) -> Client:
     peer = connection.client.host if connection.client else ""
     is_https = connection.url.scheme in ("https", "wss")
     via_proxy = any(name in connection.headers for name in FORWARDED_HEADERS)
 
-    def trusted(value: str) -> bool:
-        address = _parse(value)
-        return address is not None and any(address in net for net in settings.trusted_proxies)
-
-    if not via_proxy or not trusted(peer):
+    if not via_proxy or not is_trusted(peer, settings):
         return Client(peer, is_https, via_proxy)
 
     # Walk from the nearest hop outwards; the first untrusted one is the client.
     ip = peer
     for hop in reversed(connection.headers.get("x-forwarded-for", "").split(",")):
-        if _parse(hop) is None:
+        if parse_address(hop) is None:
             break
         ip = hop.strip()
-        if not trusted(ip):
+        if not is_trusted(ip, settings):
             break
     is_https = connection.headers.get("x-forwarded-proto", "").strip().lower() == "https"
     return Client(ip, is_https, via_proxy)

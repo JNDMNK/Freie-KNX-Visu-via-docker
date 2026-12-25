@@ -46,6 +46,9 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(64, collation="NOCASE"), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16))
+    totp_secret: Mapped[str | None] = mapped_column(Text)  # sealed, see secret_box.py
+    totp_step: Mapped[int] = mapped_column(default=0, server_default="0")  # the last used code
+    recovery_codes: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     sessions: Mapped[list[Session]] = relationship(

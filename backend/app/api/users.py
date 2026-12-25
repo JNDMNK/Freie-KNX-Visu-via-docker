@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
+from .. import two_factor
 from ..deps import DbDep, HubDep, OptionalSessionDep, announce_change, get_admin, get_user
 from ..models import Session, User, View, ViewGrant
 from ..security import (
@@ -50,6 +51,7 @@ class UserOut(BaseModel):
     username: str
     role: str
     grants: list[Grant]
+    two_factor: bool
 
 
 class PasswordChange(BaseModel):
@@ -59,7 +61,13 @@ class PasswordChange(BaseModel):
 
 def _out(user: User) -> UserOut:
     grants = [Grant(view_id=grant.view_id, operate=grant.operate) for grant in user.grants]
-    return UserOut(id=user.id, username=user.username, role=user.role, grants=grants)
+    return UserOut(
+        id=user.id,
+        username=user.username,
+        role=user.role,
+        grants=grants,
+        two_factor=user.totp_secret is not None,
+    )
 
 
 def _get(db: DbSession, user_id: int) -> User:
@@ -85,7 +93,7 @@ def _fill(db: DbSession, user: User, body: UserIn) -> None:
     user.grants = grants
 
 
-def _sign_out(db: DbSession, user: User, keep: Session | None = None) -> list[str]:
+def sign_out(db: DbSession, user: User, keep: Session | None = None) -> list[str]:
     """Ends the sessions of a user. The caller closes the live connections after the commit."""
     ended = [session for session in user.sessions if session is not keep]
     for session in ended:
@@ -122,7 +130,7 @@ async def change_user(
     if body.password is not None:
         user.password_hash = hash_password(body.password)
     if body.password is not None or body.role != user.role:
-        ended = _sign_out(db, user, keep=current)
+        ended = sign_out(db, user, keep=current)
     _fill(db, user, body)
     db.commit()
     for key in ended:
@@ -142,7 +150,25 @@ async def delete_user(user_id: int, me: AdminDep, db: DbDep, hub: HubDep) -> Non
         hub.end_session(key)
 
 
+@admin.delete("/{user_id}/two-factor", status_code=204)
+def reset_two_factor(user_id: int, db: DbDep) -> None:
+    """For somebody who lost the phone and the recovery codes."""
+    two_factor.switch_off(_get(db, user_id))
+    db.commit()
+
+
 router.include_router(admin)
+
+
+def check_password(request: Request, user: User, password: str) -> None:
+    limiter: LoginLimiter = request.app.state.login_limiter
+    key = f"password|{user.id}"
+    if wait := limiter.retry_after(key):
+        raise HTTPException(429, "too_many_attempts", headers={"Retry-After": str(wait)})
+    if not verify_password(user, password):
+        limiter.record_failure(key)
+        raise HTTPException(422, "wrong_password")
+    limiter.reset(key)
 
 
 @router.put("/password", status_code=204)
@@ -155,16 +181,9 @@ async def change_password(
     hub: HubDep,
 ) -> None:
     """Signs the user out everywhere else."""
-    limiter: LoginLimiter = request.app.state.login_limiter
-    key = f"password|{user.id}"
-    if wait := limiter.retry_after(key):
-        raise HTTPException(429, "too_many_attempts", headers={"Retry-After": str(wait)})
-    if not verify_password(user, body.current):
-        limiter.record_failure(key)
-        raise HTTPException(422, "wrong_password")
-    limiter.reset(key)
+    check_password(request, user, body.current)
     user.password_hash = hash_password(body.new)
-    ended = _sign_out(db, user, keep=session)
+    ended = sign_out(db, user, keep=session)
     db.commit()
     for token_hash in ended:
         hub.end_session(token_hash)

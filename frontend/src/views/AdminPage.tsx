@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { type AdminPlan, api, type DeviceSetup } from '../api';
 import { ErrorText } from '../errors';
 import { useTask } from '../task';
+import { AccessCard } from './AccessCard';
 import { DevicesCard } from './DevicesCard';
 import { ImportCard } from './ImportCard';
 import { KnxCard } from './KnxCard';
@@ -26,6 +27,7 @@ const TABS = [
   'ansichten',
   'benutzer',
   'panels',
+  'zugriff',
   'simulator',
   'system',
 ] as const;
@@ -73,6 +75,7 @@ export function AdminPage({ tab = 'knx', item, username }: Props) {
             <PanelTestCard />
           </>
         )}
+        {tab === 'zugriff' && <AccessCard />}
         {tab === 'system' && <UpdateCard />}
       </main>
     </>

@@ -234,6 +234,37 @@ export interface UserInput {
 
 export interface User extends UserInput {
   id: number;
+  two_factor: boolean;
+}
+
+export interface TwoFactor {
+  enabled: boolean;
+  /** How many are left. */
+  recovery_codes: number;
+}
+
+/** The way through a reverse proxy. */
+export interface RemoteAccess {
+  domain: string | null;
+  proxies: string[];
+  admins_need_code: boolean;
+}
+
+export interface AccessState {
+  settings: RemoteAccess;
+  /** Trusted by the settings of the container. */
+  fixed_proxies: string[];
+  /** Forwarded something lately, but are not trusted. */
+  seen: { ip: string; host: string; at: string }[];
+  /** How this browser reached the app. */
+  connection: { ip: string; https: boolean; via_proxy: boolean; trusted: boolean };
+}
+
+export interface AccessCheck {
+  name: 'domain' | 'certificate' | 'app' | 'client' | 'websocket' | 'panel';
+  ok: boolean;
+  result: string;
+  detail: string | null;
 }
 
 export interface PanelInput {
@@ -321,8 +352,18 @@ export const api = {
   session: () => request<SessionState>('GET', '/session'),
   setup: (username: string, password: string) =>
     request<SessionState>('POST', '/setup', { username, password }),
-  login: (username: string, password: string) =>
-    request<SessionState>('POST', '/login', { username, password }),
+  login: (username: string, password: string, code?: string) =>
+    request<SessionState>('POST', '/login', { username, password, code }),
+  twoFactor: () => request<TwoFactor>('GET', '/two-factor'),
+  startTwoFactor: () => request<{ secret: string; picture: string }>('POST', '/two-factor/start'),
+  enableTwoFactor: (password: string, secret: string, code: string) =>
+    request<{ codes: string[] }>('POST', '/two-factor', { password, secret, code }),
+  renewRecoveryCodes: (password: string) =>
+    request<{ codes: string[] }>('POST', '/two-factor/recovery-codes', { password }),
+  disableTwoFactor: (password: string) => request<void>('POST', '/two-factor/off', { password }),
+  access: () => request<AccessState>('GET', '/admin/access'),
+  saveAccess: (settings: RemoteAccess) => request<RemoteAccess>('PUT', '/admin/access', settings),
+  testAccess: () => request<AccessCheck[]>('POST', '/admin/access/test'),
   logout: () => request<void>('POST', '/logout'),
   updates: () => request<UpdateStatus>('GET', '/admin/updates'),
   checkUpdates: () => request<UpdateStatus>('POST', '/admin/updates/check'),
@@ -339,6 +380,7 @@ export const api = {
   users: () => request<User[]>('GET', '/admin/users'),
   addUser: (input: UserInput) => request<User>('POST', '/admin/users', input),
   changeUser: (id: number, input: UserInput) => request<User>('PUT', `/admin/users/${id}`, input),
+  resetTwoFactor: (id: number) => request<void>('DELETE', `/admin/users/${id}/two-factor`),
   deleteUser: (id: number) => request<void>('DELETE', `/admin/users/${id}`),
   views: () => request<View[]>('GET', '/admin/views'),
   addView: (input: ViewInput) => request<View>('POST', '/admin/views', input),

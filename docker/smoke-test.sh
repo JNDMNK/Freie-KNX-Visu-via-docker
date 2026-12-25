@@ -43,6 +43,8 @@ expect "holds no capabilities" \
     "CapEff:0000000000000000"
 expect "serves the app" "$(curl -fs "$url/" | grep -c '<title>KNX-Visu</title>')" "1"
 expect "serves the panel test" "$(curl -fs "$url/panel/test" | grep -c '<title>')" "1"
+expect "knows public certificates" "$(docker exec "$name" sh -c 'ls /etc/ssl/certs/ca-certificates.crt')" \
+    "/etc/ssl/certs/ca-certificates.crt"
 expect "healthcheck passes" \
     "$(docker inspect -f '{{json .Config.Healthcheck.Test}}' "$name" | grep -c CMD)" "1"
 docker exec "$name" python -c "import os, urllib.request as r; r.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/api/health')"

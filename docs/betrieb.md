@@ -8,7 +8,8 @@ In Unraid beim Container „Console“ öffnen und eingeben:
 knx-visu reset-password <Benutzername>
 ```
 
-Alle offenen Sitzungen dieses Benutzers enden dabei.
+Alle offenen Sitzungen dieses Benutzers enden dabei. Eine Zwei-Faktor-Anmeldung bleibt an, dafür gibt es
+`knx-visu reset-2fa <Benutzername>`.
 
 ## Daten und Sicherung
 
@@ -29,5 +30,5 @@ Text mit mindestens 32 Zeichen.
 - Der Container startet als root, um den Ordner an `PUID` und `PGID` zu übergeben. Danach läuft die App
   ohne root und ohne Sonderrechte.
 - Nach fünf falschen Anmeldungen ist dieser Benutzername vom selben Gerät aus 15 Minuten gesperrt.
-- Den Port der App nicht am Router freigeben. Für den Zugriff von außen einen Reverse Proxy mit HTTPS
-  oder ein VPN verwenden.
+- Den Port der App nicht am Router freigeben. Wie es richtig geht, steht unter
+  [Zugriff von außen](zugriff-von-aussen.md).

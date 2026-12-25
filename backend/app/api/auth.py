@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session as DbSession
 
+from .. import remote_access, two_factor
 from ..deps import (
     ClientDep,
     DbDep,
@@ -50,6 +51,7 @@ class SetupIn(BaseModel):
 class LoginIn(BaseModel):
     username: Username
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
+    code: str | None = Field(default=None, max_length=32)
 
 
 def _setup_required(db: DbSession) -> bool:
@@ -124,6 +126,19 @@ def login(
     user = db.scalar(select(User).where(User.username == body.username))
     if not verify_password(user, body.password) or user is None:
         raise HTTPException(401, "invalid_credentials")
+    if user.totp_secret is not None:
+        if not body.code:
+            raise HTTPException(401, "code_required")
+        # For the account as a whole: guessing from many addresses must not help.
+        code_key = f"code|{user.id}"
+        if wait := by_user.retry_after(code_key):
+            raise HTTPException(429, "too_many_attempts", headers={"Retry-After": str(wait)})
+        by_user.record_failure(code_key)
+        if not two_factor.use_code(db, request.app.state.secret_box, user, body.code):
+            raise HTTPException(401, "wrong_code")
+        by_user.reset(code_key)
+    elif user.role == "admin" and client.via_proxy and remote_access.read(db).admins_need_code:
+        raise HTTPException(403, "two_factor_needed")
     by_user.reset(user_key)
     by_ip.reset(client.ip)
 
