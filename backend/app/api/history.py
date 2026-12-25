@@ -45,7 +45,7 @@ def read_history(
     device = db.get(Device, device_id)
     point = history.measured_point(device) if device else None
     # The same answer for all of them, so foreign ids cannot be probed.
-    if device is None or point is None or not access_for(db, user).can_view(point.id):
+    if device is None or point is None or not access_for(db, user, point.id).can_view(point.id):
         raise HTTPException(404, "not_found")
     zone = place.read(db).zone
     chosen = day or utcnow().astimezone(zone).date()

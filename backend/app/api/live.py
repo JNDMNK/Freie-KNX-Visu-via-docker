@@ -23,7 +23,9 @@ SIGNED_OUT = 4401
 POLICY = 1008
 
 
-def _check_session(socket: WebSocket) -> tuple[str, Access, str] | None:
+def _check_session(
+    socket: WebSocket, datapoint_id: int | None = None
+) -> tuple[str, Access, str] | None:
     token = socket.cookies.get(cookie_name(identify_client(socket, socket.app.state.settings)))
     if not token:
         return None
@@ -31,7 +33,7 @@ def _check_session(socket: WebSocket) -> tuple[str, Access, str] | None:
         session = find_session(db, token)
         if session is None:
             return None
-        return session.token_hash, access_for(db, session.user), session.user.username
+        return session.token_hash, access_for(db, session.user, datapoint_id), session.user.username
 
 
 class _Connection:
@@ -57,6 +59,17 @@ class _Connection:
         self.subscription.set_access(found[1])
         self.username = found[2]
         return True
+
+    def access_now(self, datapoint_id: int) -> Access | None:
+        """The rights for one command, always from the database. None when signed out."""
+        # Ids start at 1. Whatever the browser made up must not reach the database.
+        known = self.hub.look(datapoint_id) is not None
+        found = _check_session(self.socket, datapoint_id if known else 0)
+        if found is None:
+            self.subscription.ended.set()
+            return None
+        self.username = found[2]
+        return found[1]
 
     async def push(self) -> None:
         while True:
@@ -88,11 +101,12 @@ class _Connection:
             if type(command) is not int or type(datapoint) is not int:
                 await self.socket.close(POLICY)
                 return
-            if not self.recheck():
+            access = self.access_now(datapoint)
+            if access is None:
                 return
             error = None
             try:
-                await self.hub.write(self.subscription.access, datapoint, message.get("value"))
+                await self.hub.write(access, datapoint, message.get("value"))
             except WriteRefused as refused:
                 error = str(refused)
             activity.record(

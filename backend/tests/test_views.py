@@ -3,8 +3,14 @@
 from typing import Any
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session as DbSession
 from starlette.websockets import WebSocketDisconnect
+
+from app.access import access_for
+from app.models import Datapoint, User, ViewGrant
 
 from .conftest import PASSWORD, MakeClient
 from .test_live import LIVE, enable, snapshot, until
@@ -39,10 +45,10 @@ class House:
         assert response.status_code == 201, response.text
         return int(response.json()["id"])
 
-    def user(self, views: dict[int, bool]) -> int:
-        """Creates Mia. For each view: whether she may operate."""
+    def user(self, views: dict[int, bool], name: str = "Mia") -> int:
+        """For each view: whether the user may operate."""
         response = self.admin.post(
-            "/api/admin/users", json={"password": PASSWORD, **user_body("Mia", views)}
+            "/api/admin/users", json={"password": PASSWORD, **user_body(name, views)}
         )
         assert response.status_code == 201, response.text
         return int(response.json()["id"])
@@ -161,6 +167,47 @@ def test_open_connections_follow_changed_rights(house: House, make_client: MakeC
         until(socket, lambda m: m["type"] == "snapshot" and not m["datapoints"])
     house.admin.delete(f"/api/admin/views/{view}")
     assert mia.get("/api/home").json()["views"] == []
+
+
+def test_the_rights_for_one_command_are_the_same_and_never_old(
+    house: House, app: FastAPI, make_client: MakeClient
+) -> None:
+    kitchen = house.view(spaces=[house.kitchen])
+    points = house.admin.get("/api/admin/rooms").json()["datapoints"]
+    address = next(point["id"] for point in points if point["value_type"] == "scene")
+    # Two scenes on one address, and only one of them is granted.
+    scenes = [
+        {"kind": "scene", "name": f"Szene {n}", "number": n, "slots": {"scene": address}}
+        for n in (1, 2)
+    ]
+    first, _ = house.admin.post("/api/admin/devices", json=scenes).json()
+    house.user({kitchen: True, house.view("Szenen", devices_shown=[first["id"]]): True})
+    house.user({house.view("Alles", spaces=[house.floor]): False}, name="Ole")
+    with DbSession(app.state.engine) as db:
+        values = [True, False, *range(1, 5)]
+        for user in db.scalars(select(User).where(User.role == "user")):
+            everything = access_for(db, user)
+            for point in db.scalars(select(Datapoint.id)):
+                one = access_for(db, user, point)
+                assert one.can_view(point) == everything.can_view(point)
+                assert one.can_operate(point) == everything.can_operate(point)
+                assert [one.can_send(point, value) for value in values] == [
+                    everything.can_send(point, value) for value in values
+                ]
+
+    switch = house.device(house.kitchen)["slots"]["switch"]
+    mia = sign_in(make_client())
+    with mia.websocket_connect(LIVE) as socket:
+        assert snapshot(socket)
+        assert write(socket, switch) is None
+        assert write(socket, address, 1) is None
+        assert write(socket, address, 2) == "not_allowed"
+        assert write(socket, 10**30) == "not_allowed"
+        # Nobody announces this change, and the next heartbeat is far away.
+        with DbSession(app.state.engine) as db:
+            db.execute(update(ViewGrant).values(operate=False))
+            db.commit()
+        assert write(socket, switch) == "not_allowed"
 
 
 def test_plans_belong_to_views(house: House, make_client: MakeClient) -> None:

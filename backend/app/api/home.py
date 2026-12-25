@@ -119,8 +119,12 @@ def plan_out(plan: FloorPlan, symbols: list[Symbol]) -> PlanOut:
 
 
 @router.get("/home")
-def read_home(db: DbDep, user: Annotated[User, Depends(get_user)], view: int | None = None) -> Home:
+async def read_home(
+    db: DbDep, user: Annotated[User, Depends(get_user)], view: int | None = None
+) -> Home:
     """One view. Without a choice, or if it is gone: everything for admins, else the first one."""
+    # Async although it only reads the database: all browsers load this at once after a change, and
+    # in threads they slow each other down so much that it takes several times as long.
     views = views_of(db, user)
     chosen, operate = next((item for item in views if item[0].id == view), (None, True))
     if chosen is None and user.role != "admin":
