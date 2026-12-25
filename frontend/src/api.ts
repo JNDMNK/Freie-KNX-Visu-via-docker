@@ -309,6 +309,72 @@ export interface DeviceSetup extends Pick<Home, 'spaces' | 'devices'> {
   }[];
 }
 
+export interface MqttInput {
+  host: string;
+  port: number;
+  tls: boolean;
+  username: string;
+  /** Left out: keep the stored one. */
+  password?: string;
+}
+
+export interface MqttStatus {
+  enabled: boolean;
+  settings: MqttInput | null;
+  has_password: boolean;
+}
+
+export interface MqttTopic {
+  topic: string;
+  /** The beginning of its latest message. */
+  sample: string;
+}
+
+export interface MqttFound {
+  key: string;
+  kind: string;
+  name: string;
+  area: string | null;
+  slots: string[];
+  /** Is a device already. */
+  known: boolean;
+}
+
+export interface MqttSearch {
+  devices: MqttFound[];
+  topics: MqttTopic[];
+}
+
+export const MQTT_TYPES = [
+  'switch',
+  'open_closed',
+  'up_down',
+  'trigger',
+  'percent',
+  'number',
+  'kelvin',
+  'text',
+] as const;
+
+export interface MqttDatapointInput {
+  name: string;
+  topic: string;
+  /** The field in a JSON message. */
+  path: string;
+  value_type: (typeof MQTT_TYPES)[number];
+  unit: string;
+  writable: boolean;
+  on: string;
+  off: string;
+  low: number;
+  high: number;
+  mired: boolean;
+}
+
+export interface MqttDatapoint extends MqttDatapointInput {
+  id: number;
+}
+
 export type Suggestion = Pick<Device, 'kind' | 'name' | 'space_id' | 'slots'> & {
   source_id: string | null;
 };
@@ -531,6 +597,19 @@ export const api = {
     request<Device>('PUT', `/admin/devices/${id}`, input),
   deleteDevice: (id: number) => request<void>('DELETE', `/admin/devices/${id}`),
   orderDevices: (ids: number[]) => request<void>('PUT', '/admin/devices/order', { ids }),
+  mqtt: () => request<MqttStatus>('GET', '/admin/mqtt'),
+  saveMqtt: (input: MqttInput) => request<MqttStatus>('PUT', '/admin/mqtt', input),
+  disconnectMqtt: () => request<MqttStatus>('DELETE', '/admin/mqtt'),
+  testMqtt: (input: MqttInput) => request<void>('POST', '/admin/mqtt/test', input),
+  searchMqtt: () => request<MqttSearch>('POST', '/admin/mqtt/search'),
+  takeMqtt: (chosen: { key: string; name: string; space_id: number | null }[]) =>
+    request<Device[]>('POST', '/admin/mqtt/devices', chosen),
+  mqttDatapoints: () => request<MqttDatapoint[]>('GET', '/admin/mqtt/datapoints'),
+  addMqttDatapoint: (input: MqttDatapointInput) =>
+    request<MqttDatapoint>('POST', '/admin/mqtt/datapoints', input),
+  changeMqttDatapoint: (id: number, input: MqttDatapointInput) =>
+    request<MqttDatapoint>('PUT', `/admin/mqtt/datapoints/${id}`, input),
+  deleteMqttDatapoint: (id: number) => request<void>('DELETE', `/admin/mqtt/datapoints/${id}`),
   knx: () => request<KnxStatus>('GET', '/admin/knx'),
   saveKnx: (input: KnxInput) => request<KnxStatus>('PUT', '/admin/knx', input),
   disconnectKnx: () => request<KnxStatus>('DELETE', '/admin/knx'),

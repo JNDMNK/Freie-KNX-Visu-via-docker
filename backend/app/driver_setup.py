@@ -22,6 +22,8 @@ class _SilentSink:
 
     def value_reported(self, address: str, value: object) -> None: ...
 
+    def value_lost(self, address: str) -> None: ...
+
 
 def find_driver(db: DbSession, driver_type: str) -> DriverInstance | None:
     """There is at most one instance of each type."""

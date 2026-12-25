@@ -26,6 +26,8 @@ export default defineConfig({
     },
     // A KNX gateway to connect to.
     { command: 'cd ../backend && exec uv run python -m tests.fake_gateway 36710' },
+    // An MQTT broker with devices.
+    { command: 'cd ../backend && exec uv run python -m tests.fake_broker 18830' },
   ],
   projects: [
     { name: 'setup', testMatch: 'setup.spec.ts', use: devices['Desktop Chrome'] },
@@ -75,6 +77,12 @@ export default defineConfig({
       name: 'knx',
       testMatch: 'knx.spec.ts',
       dependencies: ['security'], // the project it imports adds rooms
+      use: devices['Desktop Chrome'],
+    },
+    {
+      name: 'mqtt',
+      testMatch: 'mqtt.spec.ts',
+      dependencies: ['knx'],
       use: devices['Desktop Chrome'],
     },
     {

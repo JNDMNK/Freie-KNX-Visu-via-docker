@@ -27,6 +27,8 @@ class Recorder:
     def state_changed(self, state: DriverState, error: str | None = None) -> None:
         self.states.append(state)
 
+    def value_lost(self, address: str) -> None: ...
+
     def value_reported(self, address: str, value: Value) -> None:
         self.values.append((address, value))
 

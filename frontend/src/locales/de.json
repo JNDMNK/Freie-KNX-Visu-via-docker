@@ -157,7 +157,8 @@
     "einrichtung": "Einrichtung",
     "protokoll": "Protokoll",
     "sicherung": "Sicherung",
-    "zeit": "Zeitschaltuhren"
+    "zeit": "Zeitschaltuhren",
+    "mqtt": "MQTT"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -463,7 +464,7 @@
     "knx_search_failed": "Die Suche war nicht möglich. Trage die IP-Adresse von Hand ein.",
     "knx_failed": "Die KNX-Verbindung ist fehlgeschlagen.",
     "invalid_address": "Das ist keine gültige Gruppenadresse. Beispiel: 1/0/1",
-    "address_in_use": "Diese Gruppenadresse ist schon angelegt.",
+    "address_in_use": "Diese Adresse ist schon angelegt.",
     "dpt_unsupported": "Diesen Datenpunkttyp kennt die App noch nicht. Beispiel: 1.001",
     "datapoint_unused": "Wähle, ob der Datenpunkt einen Status zeigt oder Befehle sendet.",
     "project_unreadable": "Diese Datei ist kein lesbares ETS-Projekt und kein Export der Gruppenadressen.",
@@ -496,7 +497,20 @@
     "backup_missing": "Diese Sicherung gibt es nicht mehr.",
     "place_missing": "Für Sonnenaufgang und Sonnenuntergang fehlt der Standort. Trage ihn unter „Zeitzone und Standort“ ein.",
     "schedule_invalid": "Diese Zeitschaltuhr ist so nicht möglich. Prüfe Zeiten und Geräte.",
-    "device_changed": "Ein Gerät kann diesen Befehl nicht mehr. Bitte öffne die Zeitschaltuhr und wähle neu."
+    "device_changed": "Ein Gerät kann diesen Befehl nicht mehr. Bitte öffne die Zeitschaltuhr und wähle neu.",
+    "mqtt_host_invalid": "Bitte trage die IP-Adresse oder den Namen des MQTT-Servers ein, ohne http:// davor.",
+    "mqtt_password_again": "Du hast den Server geändert. Bitte gib das Passwort neu ein.",
+    "mqtt_login": "Der MQTT-Server lehnt die Anmeldung ab. Prüfe Benutzername und Passwort.",
+    "mqtt_refused": "Der MQTT-Server hat die Verbindung beendet.",
+    "mqtt_no_answer": "Der MQTT-Server antwortet nicht. Prüfe Adresse, Port und ob TLS nötig ist.",
+    "mqtt_unreachable": "Der MQTT-Server ist unter dieser Adresse nicht erreichbar.",
+    "mqtt_tls": "Die verschlüsselte Verbindung ist nicht möglich. Der Server braucht ein gültiges Zertifikat für diese Adresse.",
+    "mqtt_connection_lost": "Die Verbindung ist abgebrochen. Die App verbindet sich von selbst neu.",
+    "mqtt_failed": "Die MQTT-Verbindung ist fehlgeschlagen.",
+    "mqtt_search_again": "Diese Suche ist veraltet. Bitte suche noch einmal.",
+    "mqtt_topic_invalid": "Dieses Thema ist nicht gültig. Platzhalter wie + und # gehen hier nicht.",
+    "mqtt_same_words": "Die beiden Nachrichten müssen sich unterscheiden.",
+    "mqtt_range_invalid": "Die Werte bei 0 % und 100 % müssen sich unterscheiden."
   },
   "map": {
     "plans": "Grundrisse",
@@ -1055,5 +1069,50 @@
     "low": "Niedrigster",
     "high": "Höchster",
     "weekRange": "{{first}} bis {{last}}"
+  },
+  "mqtt": {
+    "title": "MQTT-Verbindung",
+    "intro": "Hol Geräte ohne KNX in die App, zum Beispiel über Zigbee2MQTT, Tasmota oder Shelly. Du brauchst dafür einen MQTT-Server wie Mosquitto.",
+    "host": "IP-Adresse oder Name des MQTT-Servers",
+    "port": "Port",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "passwordStored": "Ein Passwort ist gespeichert. Lass das Feld leer, um es zu behalten.",
+    "tls": "Verschlüsselt verbinden (TLS)"
+  },
+  "mqttSearch": {
+    "title": "Geräte suchen",
+    "intro": "Findet Geräte, die sich selbst melden, wie bei Home Assistant. In Zigbee2MQTT heißt die Einstellung „Home Assistant integration“.",
+    "start": "Suche starten",
+    "none": "Kein Gerät hat sich gemeldet. Du kannst Datenpunkte unten von Hand anlegen, die gefundenen Themen stehen dort zur Auswahl.",
+    "allKnown": "Alle gefundenen Geräte sind schon angelegt.",
+    "made_one": "{{count}} Gerät angelegt. Du findest es unter „Räume und Geräte“.",
+    "made_other": "{{count}} Geräte angelegt. Du findest sie unter „Räume und Geräte“."
+  },
+  "mqttPoints": {
+    "intro": "Für Geräte, die sich nicht selbst melden. Lege Befehl und Status getrennt an und fasse sie danach unter „Räume und Geräte“ zu einem Gerät zusammen.",
+    "filter": "Nach Name oder Thema suchen",
+    "topic": "Thema (Topic)",
+    "topicHint": "Nach einer Suche stehen hier alle gefundenen Themen zur Auswahl.",
+    "sample": "Letzte Nachricht: {{text}}",
+    "path": "Feld in der Nachricht",
+    "pathHint": "Nur bei JSON, zum Beispiel state oder color.x. Sonst leer lassen.",
+    "type": "Art des Wertes",
+    "types": {
+      "switch": "Ein und aus",
+      "open_closed": "Offen und geschlossen",
+      "up_down": "Auf und ab",
+      "trigger": "Auslösen, zum Beispiel Stopp",
+      "percent": "Prozent",
+      "number": "Zahl",
+      "kelvin": "Farbtemperatur",
+      "text": "Text"
+    },
+    "word": "Nachricht für „{{value}}“",
+    "message": "Nachricht",
+    "low": "Wert bei 0 %",
+    "high": "Wert bei 100 %",
+    "unit": "Einheit",
+    "mired": "Das Gerät rechnet in Mired statt Kelvin"
   }
 }

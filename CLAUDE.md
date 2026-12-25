@@ -22,9 +22,11 @@ Setup must work without programming knowledge and without editing configuration 
     when they change, so always read it from there. `api/access.py`: the assistant for it.
   - `two_factor.py`: codes and recovery codes. `api/two_factor.py`: setting it up for the own account.
   - `middleware.py`: body limit, CSRF check, security headers.
-  - `drivers/`: `base.py` is the contract, `simulator.py` and `knx.py` the drivers. See `docs/treiber.md`.
+  - `drivers/`: `base.py` is the contract, `simulator.py`, `knx.py` and `mqtt.py` the drivers. See `docs/treiber.md`.
   - `driver_setup.py`: starts the drivers configured in the database.
   - `drivers/knx_dpt.py`: the only place that translates between KNX data types and app values.
+  - `drivers/mqtt_codec.py`: the same for MQTT messages. `mqtt_discovery.py`: devices that announce themselves
+    like for Home Assistant. `api/mqtt.py`: setup, search and datapoints.
   - `secret_box.py`: encrypts credentials. They go into `DriverInstance.secrets`, never to the browser or a log.
   - `api/knx.py`: KNX setup, search, connection test, bus monitor and datapoints.
   - `live.py`: the hub with all readings. Memory only, event loop only. Only drivers change a reading.
@@ -83,7 +85,7 @@ uv run ruff format . ../importer && uv run ruff check . ../importer && uv run my
 cd frontend
 npm ci
 npm run lint && npm run build && npm test
-npm run e2e        # needs `npm run build` first, starts its own backend on port 8099 and a fake KNX gateway
+npm run e2e        # needs `npm run build` first, starts its own backend on port 8099, a fake KNX gateway and MQTT broker
 npm run dev        # expects a backend on port 3004
 
 docker build -t knx-visu:test . && docker/smoke-test.sh knx-visu:test
