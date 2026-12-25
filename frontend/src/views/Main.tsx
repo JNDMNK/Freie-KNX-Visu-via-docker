@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type Home, PARTS, type SessionState } from '../api';
 import { ErrorText } from '../errors';
+import { scenesOf } from '../home';
 import { useKiosk } from '../kiosk';
 import { useLive } from '../live';
 import { planFor, roomLink } from '../plans';
@@ -12,7 +13,7 @@ import { AdminPage } from './AdminPage';
 import { BottomBar } from './BottomBar';
 import { DraftPage } from './DraftPage';
 import { Footer } from './Footer';
-import { HomePage, RoomPage } from './HomePage';
+import { HomePage, RoomPage, ScenesPage } from './HomePage';
 import { MapPage } from './MapPage';
 import { MorePage } from './MorePage';
 import { Sidebar } from './Sidebar';
@@ -77,7 +78,9 @@ export function Main({ user, version, onLogout }: Props) {
   const isMap = page === 'karte' || page === 'vorschau';
 
   function content() {
-    if (inAdmin) return <AdminPage tab={detail} item={item} username={user.username} />;
+    if (inAdmin) {
+      return <AdminPage tab={detail} item={item} username={user.username} onSignedOut={onLogout} />;
+    }
     if (page === 'mehr') {
       return (
         <MorePage
@@ -98,6 +101,7 @@ export function Main({ user, version, onLogout }: Props) {
     }
     if (isAdmin && page === 'vorschau') return <DraftPage home={home} id={Number(detail)} />;
     if (isMap) return <MapPage home={home} plan={plan} />;
+    if (page === 'szenen') return <ScenesPage home={home} />;
     if (page === 'raum') return <RoomPage home={home} id={Number(detail)} />;
     let parts = PARTS.filter((part) => !settings.hidden.includes(part));
     if (isPhone && page === 'raeume') parts = ['rooms'];
@@ -117,6 +121,7 @@ export function Main({ user, version, onLogout }: Props) {
   };
   const hasRooms = mode !== 'map' && (isAdmin || (home?.views.length ?? 0) > 0);
   const hasMap = mode === 'map' || (home?.plans.length ?? 0) > 0;
+  const hasScenes = home !== null && scenesOf(home).length > 0;
   const showsSidebar = !isPhone && !inAdmin && home && (screen === 'pc' || sidebar);
 
   return (
@@ -165,7 +170,7 @@ export function Main({ user, version, onLogout }: Props) {
                 </a>
               )}
               {isAdmin && (inAdmin || screen === 'pc') && (
-                <a className="button" href={inAdmin ? '#/' : '#/verwaltung/knx'}>
+                <a className="button" href={inAdmin ? '#/' : '#/verwaltung'}>
                   {t(inAdmin ? 'home.leaveAdmin' : 'home.admin')}
                 </a>
               )}
@@ -188,7 +193,15 @@ export function Main({ user, version, onLogout }: Props) {
           {(isPhone ? page === 'mehr' : !kiosk) && <Footer version={version} />}
         </div>
       </div>
-      {isPhone && <BottomBar page={page} hasRooms={hasRooms} hasMap={hasMap} links={links} />}
+      {isPhone && (
+        <BottomBar
+          page={page}
+          hasRooms={hasRooms}
+          hasMap={hasMap}
+          hasScenes={hasScenes}
+          links={links}
+        />
+      )}
     </>
   );
 }

@@ -1,20 +1,34 @@
 import i18next from 'i18next';
 import type { Device, Home, Space } from './api';
-import { formatNumber } from './i18n';
+import { formatNumber, formatValue } from './i18n';
 import type { Datapoint, Value } from './live';
 
 export type Points = Map<number, Datapoint>;
 
 export interface Status {
-  /** current: reported and valid. stale: no longer certain. unknown: never reported. none: no status address. */
-  state: 'current' | 'stale' | 'unknown' | 'none';
+  /** current: reported and valid. stale: no longer certain. unknown: never reported.
+   * none: no status address. ready: a scene or push button, which has nothing to report. */
+  state: 'current' | 'stale' | 'unknown' | 'none' | 'ready';
   text: string;
   /** Lit, open, closed blind, alarm. Null while nothing is certain. */
   active: boolean | null;
+  /** Of a lit lamp, as `#rrggbb` or `#rrggbbww`. */
+  color?: string;
 }
 
-export const CATEGORIES = ['light', 'shading', 'climate', 'security', 'other'] as const;
-const STATUS_SLOTS = ['switch_status', 'brightness_status', 'position_status', 'value'];
+export const CATEGORIES = ['light', 'shading', 'climate', 'security', 'scene', 'other'] as const;
+const STATUS_SLOTS = [
+  'switch_status',
+  'brightness_status',
+  'color_status',
+  'color_temperature_status',
+  'position_status',
+  'value',
+  'setpoint_status',
+  'mode_status',
+  'heating_status',
+];
+const BLACK = ['#000000', '#00000000'];
 const CONTACTS = ['window', 'presence', 'alarm'];
 
 export function point(device: Device, slot: string, points: Points): Datapoint | undefined {
@@ -25,6 +39,9 @@ export function point(device: Device, slot: string, points: Points): Datapoint |
 /** Only what the bus reported, in words. A sent command never shows up here. */
 export function statusOf(device: Device, points: Points, online: boolean): Status {
   const t = i18next.t;
+  if (device.category === 'scene' && !('value' in device.slots)) {
+    return { state: 'ready', text: t(`device.ready.${device.kind}`), active: null };
+  }
   if (!STATUS_SLOTS.some((slot) => slot in device.slots)) {
     return { state: 'none', text: t('device.noStatus'), active: null };
   }
@@ -32,22 +49,33 @@ export function statusOf(device: Device, points: Points, online: boolean): Statu
     (found) => found !== undefined && found.state !== 'unknown' && found.value !== null,
   ) as Datapoint[];
   if (known.length === 0) return { state: 'unknown', text: t('live.unknown'), active: null };
-  const { text, active } = describe(device, points);
+  const { text, active, color } = describe(device, points);
   if (!online || known.some((found) => found.state === 'stale')) {
     return { state: 'stale', text: t('live.stale', { value: text }), active: null };
   }
-  return { state: 'current', text, active };
+  return { state: 'current', text, active, ...(active && color ? { color } : {}) };
 }
 
-function describe(device: Device, points: Points): { text: string; active: boolean } {
+function describe(
+  device: Device,
+  points: Points,
+): { text: string; active: boolean; color?: string } {
   const t = i18next.t;
   const value = (slot: string): Value | null => point(device, slot, points)?.value ?? null;
   if (device.kind === 'light' || device.kind === 'switch') {
-    const brightness = value('brightness_status');
-    const active = Boolean(value('switch_status') ?? Number(brightness) > 0);
+    const [brightness, kelvin] = [value('brightness_status'), value('color_temperature_status')];
+    const color = value('color_status') as string | null;
+    const switched = value('switch_status');
+    if (switched === null && brightness === null && color === null) {
+      return { active: false, text: formatValue(kelvin, 'kelvin', 'K') };
+    }
+    const active = Boolean(
+      switched ?? (brightness === null ? !BLACK.includes(String(color)) : Number(brightness) > 0),
+    );
     const text = t(`value.switch.${active}`);
     return {
       active,
+      ...(color && !BLACK.includes(color) ? { color } : {}),
       text: active && brightness !== null ? `${text}, ${formatNumber(Number(brightness))} %` : text,
     };
   }
@@ -57,18 +85,33 @@ function describe(device: Device, points: Points): { text: string; active: boole
     if (position >= 100) return { active: true, text: t('device.blindClosed') };
     return { active: true, text: t('device.blindPart', { value: formatNumber(position) }) };
   }
+  if (device.kind === 'heating') return describeHeating(value);
   const reported = value('value');
   if (typeof reported === 'boolean') {
     if (CONTACTS.includes(device.kind)) {
       const active = reported !== device.inverted;
       return { active, text: t(`device.${device.kind}.${active}`) };
     }
-    const type = point(device, 'value', points)?.value_type ?? 'switch';
-    return { active: reported, text: t(`value.${type}.${reported}`) };
   }
-  const unit = point(device, 'value', points)?.unit ?? '';
-  const text = typeof reported === 'number' ? formatNumber(reported) : String(reported);
-  return { active: false, text: `${text} ${unit}`.trim() };
+  const source = point(device, 'value', points);
+  return {
+    active: reported === true,
+    text: formatValue(reported, source?.value_type ?? 'switch', source?.unit ?? null),
+  };
+}
+
+function describeHeating(value: (slot: string) => Value | null) {
+  const t = i18next.t;
+  const active = Number(value('heating_status')) > 0;
+  const [measured, wanted, mode] = [value('value'), value('setpoint_status'), value('mode_status')];
+  const parts = [
+    measured !== null && `${formatNumber(Number(measured))} °C`,
+    wanted !== null && t('device.wanted', { value: formatNumber(Number(wanted)) }),
+  ].filter(Boolean);
+  if (parts.length === 0) {
+    parts.push(mode === null ? t(`device.heats.${active}`) : t(`mode.${mode}`));
+  }
+  return { active, text: parts.join(', ') };
 }
 
 /** What a tap on the symbol sends, or null when the current status is not certain. */
@@ -77,6 +120,8 @@ export function toggle(
   points: Points,
   online: boolean,
 ): { slot: string; value: Value } | null {
+  if ('scene' in device.slots && device.number) return { slot: 'scene', value: device.number };
+  if ('press' in device.slots) return { slot: 'press', value: !device.inverted };
   const { active } = statusOf(device, points, online);
   if (active === null) return null;
   if ('switch' in device.slots) return { slot: 'switch', value: !active };
@@ -91,6 +136,11 @@ export function answerSlot(device: Device, slot: string): string | undefined {
   const candidates = {
     switch: ['switch_status', 'brightness_status'],
     brightness: ['brightness_status', 'switch_status'],
+    color: ['color_status'],
+    color_temperature: ['color_temperature_status'],
+    setpoint: ['setpoint_status'],
+    mode: ['mode_status'],
+    press: ['value'],
     move: ['position_status'],
     position: ['position_status'],
     slat: ['slat_status'],
@@ -112,8 +162,9 @@ export function summarize(devices: Device[], points: Points, online: boolean): S
   const isActive = (device: Device) => statusOf(device, points, online).active === true;
   const temperatures = devices.filter(
     (device) =>
-      device.kind === 'temperature' &&
+      ['temperature', 'heating'].includes(device.kind) &&
       device.space_id !== null &&
+      point(device, 'value', points)?.value != null &&
       statusOf(device, points, online).state === 'current',
   );
   const degrees = temperatures.map((device) => Number(point(device, 'value', points)?.value));
@@ -181,3 +232,7 @@ export function roomsOf(home: Pick<Home, 'spaces' | 'devices'>): Room[] {
 
 export const isContainer = (space: Space) =>
   ['building', 'floor', 'buildingpart'].includes(space.kind);
+
+/** Scenes and push buttons, for the page and the part of the start page with them. */
+export const scenesOf = (home: Pick<Home, 'devices'>) =>
+  home.devices.filter((device) => device.category === 'scene');

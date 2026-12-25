@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api, type SessionState } from '../api';
 import { ErrorText } from '../errors';
+import { FirstRestore } from './BackupCard';
 
 // Keep in step with MIN_PASSWORD_LENGTH in backend/app/security.py.
 export const MIN_PASSWORD_LENGTH = 10;
@@ -116,6 +117,13 @@ export function AccountForm({ mode, onDone }: Props) {
           {t(`${mode}.submit`)}
         </button>
       </form>
+      {isSetup && (
+        <details className="card">
+          <summary>{t('setup.restore')}</summary>
+          <p>{t('setup.restoreIntro')}</p>
+          <FirstRestore onDone={async () => onDone(await api.session())} />
+        </details>
+      )}
     </main>
   );
 }

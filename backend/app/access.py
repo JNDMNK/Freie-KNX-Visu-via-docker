@@ -1,14 +1,15 @@
 """What a user may see and operate. The only place that decides this."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.orm import selectinload
 
-from .devices import KINDS
-from .models import Device, FloorPlan, Space, User, View, ViewPlan
+from .devices import KINDS, fixed_value
+from .drivers.base import Value
+from .models import Device, DeviceBinding, FloorPlan, Space, User, View, ViewPlan
 from .plans import Symbol, Visible, symbols_of
 
 
@@ -19,12 +20,17 @@ class Access:
     everything: bool = False
     view: frozenset[int] = frozenset()
     operate: frozenset[int] = frozenset()
+    # Datapoints that only scenes and push buttons use, with the values these may send.
+    only: Mapping[int, frozenset[Value]] = field(default_factory=dict)
 
     def can_view(self, datapoint_id: int) -> bool:
         return self.everything or datapoint_id in self.view
 
     def can_operate(self, datapoint_id: int) -> bool:
         return self.everything or datapoint_id in self.operate
+
+    def can_send(self, datapoint_id: int, value: Value) -> bool:
+        return self.everything or datapoint_id not in self.only or value in self.only[datapoint_id]
 
 
 @dataclass(frozen=True)
@@ -49,7 +55,7 @@ def load_house(db: DbSession) -> House:
         db.scalars(select(Space).order_by(Space.position, Space.id)).all(),
         db.scalars(
             select(Device)
-            .options(selectinload(Device.bindings))
+            .options(selectinload(Device.bindings).joinedload(DeviceBinding.datapoint))
             .order_by(Device.position, Device.id)
         ).all(),
     )
@@ -155,14 +161,22 @@ def access_to(db: DbSession, views: Sequence[tuple[View, bool]]) -> Access:
     house = load_house(db)
     view: set[int] = set()
     operate: set[int] = set()
+    fixed: dict[int, set[Value]] = {}
+    free: set[int] = set()
     for item, may_operate in views:
         for device in shown_devices(house, item):
             view.update(usable_slots(device, operate=False).values())
-            if may_operate:
-                for slot, datapoint_id in usable_slots(device, operate=True).items():
-                    if KINDS[device.kind].slots[slot].command:
-                        operate.add(datapoint_id)
-    return Access(view=frozenset(view), operate=frozenset(operate))
+            for binding in device.bindings if may_operate else ():
+                if not KINDS[device.kind].slots[binding.slot].command:
+                    continue
+                operate.add(binding.datapoint_id)
+                value = fixed_value(device, binding.slot, binding.datapoint.value_type)
+                if value is None:
+                    free.add(binding.datapoint_id)
+                else:
+                    fixed.setdefault(binding.datapoint_id, set()).add(value)
+    only = {key: frozenset(values) for key, values in fixed.items() if key not in free}
+    return Access(view=frozenset(view), operate=frozenset(operate), only=only)
 
 
 def can_see_plan(db: DbSession, user: User, plan: FloorPlan) -> bool:

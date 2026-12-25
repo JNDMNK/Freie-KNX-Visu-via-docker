@@ -177,12 +177,31 @@ class Device(Base):
     hidden: Mapped[bool] = mapped_column(default=False)
     confirm: Mapped[bool] = mapped_column(default=False)  # ask before every command
     inverted: Mapped[bool] = mapped_column(default=False)  # for contacts that report 0 as open
+    number: Mapped[int | None]  # of the scene, for scenes only
     # The ETS function it was suggested from, so it is not suggested twice.
     source_id: Mapped[str | None] = mapped_column(String(100))
 
     bindings: Mapped[list[DeviceBinding]] = relationship(
         back_populates="device", cascade="all, delete-orphan"
     )
+
+
+class Activity(Base):
+    """One command that somebody gave. Names are copied, as they may change or go later."""
+
+    __tablename__ = "activity"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    who: Mapped[str] = mapped_column(String(200))
+    is_panel: Mapped[bool]
+    device: Mapped[str] = mapped_column(String(200))
+    room: Mapped[str | None] = mapped_column(String(200))
+    slot: Mapped[str | None] = mapped_column(String(32))  # None: a datapoint without a device
+    value_type: Mapped[str] = mapped_column(String(16))
+    unit: Mapped[str | None] = mapped_column(String(16))
+    value: Mapped[Any] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(String(64))  # why it was refused
 
 
 class DeviceBinding(Base):
@@ -196,6 +215,7 @@ class DeviceBinding(Base):
     datapoint_id: Mapped[int] = mapped_column(ForeignKey("datapoint.id"), index=True)
 
     device: Mapped[Device] = relationship(back_populates="bindings")
+    datapoint: Mapped[Datapoint] = relationship()
 
 
 class FloorPlan(Base):

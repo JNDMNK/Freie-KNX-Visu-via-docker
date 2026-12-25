@@ -27,11 +27,14 @@
 {% set has_rooms = home.settings.mode != 'map' %}
 {% if page in ('raum', 'geraet', 'liste', 'meldung') %}
 <div class="bar"><a class="tab back" id="back" href="{{ base }}">&lsaquo; Zur&uuml;ck</a></div>
-{% elif has_rooms and home.plans %}
-<div class="bar">
-<a class="tab{% if page == 'raeume' %} here{% endif %}" href="{{ base }}/raeume">R&auml;ume</a>
-<a class="tab{% if page == 'karte' %} here{% endif %}" href="{{ base }}/karte">Karte</a>
+{% else %}
+{% set tabs = [('raeume', 'Räume', has_rooms), ('karte', 'Karte', home.plans), ('szenen', 'Szenen', home.scenes)]|selectattr(2)|list %}
+{% if tabs|length > 1 %}
+<div class="bar{% if tabs|length == 3 %} thirds{% endif %}">
+{% for name, title, _ in tabs %}<a class="tab{% if page == name %} here{% endif %}" href="{{ base }}/{{ name }}">{{ title }}</a>
+{% endfor %}
 </div>
+{% endif %}
 {% endif %}
 <div class="page">
 {% if page == 'raeume' %}
@@ -47,6 +50,10 @@
 <h2>Favoriten</h2>
 <div class="tiles">{% for device in favorites %}{{ tile(device) }}{% endfor %}</div>
 {% endif %}
+{% if scenes and 'scenes' not in hidden %}
+<h2>Szenen</h2>
+<div class="tiles">{% for device in scenes %}{{ tile(device) }}{% endfor %}</div>
+{% endif %}
 {% if 'rooms' not in hidden %}
 {% for place, rooms in home.rooms|groupby('place') %}
 <h2>{{ place or 'Räume' }}</h2>
@@ -56,6 +63,9 @@
 </div>
 {% endfor %}
 {% endif %}
+{% elif page == 'szenen' %}
+<h1>Szenen</h1>
+<div class="tiles">{% for device in scenes %}{{ tile(device) }}{% endfor %}</div>
 {% elif page == 'raum' %}
 <h1>{{ room.name }}</h1>
 {% if room.place %}<p class="quiet">{{ room.place }}</p>{% endif %}
@@ -115,10 +125,36 @@
 {% if 'move' in usable %}<a class="button" href="#" data-slot="move" data-value="true">Ab</a>{% endif %}
 </div>
 {% endif %}
+{% if 'scene' in usable %}
+<div class="buttons two"><a class="button" href="#" data-slot="scene" data-value="{{ device.number }}">Szene starten</a></div>
+{% endif %}
+{% if 'press' in usable %}
+<div class="buttons two"><a class="button" href="#" data-slot="press" data-value="{{ 'false' if device.inverted else 'true' }}">Ausl&ouml;sen</a></div>
+{% endif %}
+{% if 'setpoint' in usable %}
+<div class="level">
+<div class="level-title">Solltemperatur</div>
+<div class="buttons three setpoint"><a class="button" href="#" data-step="-0.5">&minus;</a><span class="setpoint-value"></span><a class="button" href="#" data-step="0.5">+</a></div>
+</div>
+{% endif %}
+{% if 'mode' in usable %}
+<div class="level">
+<div class="level-title">Betriebsart</div>
+<div class="buttons choice">{% for name, title in modes.items() %}<a class="button" href="#" data-slot="mode" data-value="{{ name|tojson|forceescape }}">{{ title }}</a>
+{% endfor %}</div>
+</div>
+{% endif %}
+{% if 'color' in usable %}
+<div class="level">
+<div class="level-title">Farbe</div>
+<div class="buttons choice">{% for name, value in colors.items() %}<a class="button swatch" href="#" data-slot="color" data-value="{{ value|tojson|forceescape }}"><span class="dot" style="background:{{ value[:7] if value != '#000000ff' else '#ffffff' }}"></span>{{ name }}</a>
+{% endfor %}</div>
+</div>
+{% endif %}
 {% for slot, title in levels.items() %}
 <div class="level">
 <div class="level-title">{{ title }}<span class="level-value"></span></div>
-<div class="slider" data-slot="{{ slot }}"><div class="fill"></div></div>
+<div class="slider" data-slot="{{ slot }}"{% if slot == 'color_temperature' %} data-low="2000" data-high="6500" data-round="50" data-unit="K"{% endif %}><div class="fill"></div></div>
 </div>
 {% endfor %}
 </div>

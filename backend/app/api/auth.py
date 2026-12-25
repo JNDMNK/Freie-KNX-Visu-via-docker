@@ -26,6 +26,7 @@ from ..security import (
     hash_password,
     verify_password,
 )
+from . import guide
 
 router = APIRouter()
 
@@ -54,7 +55,7 @@ class LoginIn(BaseModel):
     code: str | None = Field(default=None, max_length=32)
 
 
-def _setup_required(db: DbSession) -> bool:
+def setup_required(db: DbSession) -> bool:
     return db.scalar(select(func.count()).select_from(User)) == 0
 
 
@@ -81,7 +82,7 @@ def _set_cookie(response: Response, client: Client, token: str) -> None:
 @router.get("/session")
 def read_session(session: OptionalSessionDep, db: DbDep, settings: SettingsDep) -> SessionState:
     if session is None:
-        return SessionState(setup_required=_setup_required(db), user=None, version=None)
+        return SessionState(setup_required=setup_required(db), user=None, version=None)
     return _state(session.user, settings.version)
 
 
@@ -92,10 +93,11 @@ def create_first_admin(
     password_hash = hash_password(body.password)
     # Take the write lock before counting, so two parallel requests cannot both win.
     db.execute(text("BEGIN IMMEDIATE"))
-    if not _setup_required(db):
+    if not setup_required(db):
         raise HTTPException(409, "already_set_up")
     user = User(username=body.username, password_hash=password_hash, role="admin")
     db.add(user)
+    guide.begin(db)
     token = create_session(db, user)
     db.commit()
     _set_cookie(response, client, token)

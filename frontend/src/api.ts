@@ -143,6 +143,8 @@ export interface Device {
   /** Ask before every command. */
   confirm: boolean;
   inverted: boolean;
+  /** Of the scene. */
+  number: number | null;
   /** Datapoint ids by purpose, for example `switch` and `switch_status`. */
   slots: Record<string, number>;
 }
@@ -194,7 +196,7 @@ export type Screen = (typeof SCREENS)[number];
 export const CLASSES = [...SCREENS, 'panel'] as const;
 export type ScreenClass = (typeof CLASSES)[number];
 
-export const PARTS = ['overview', 'favorites', 'rooms'] as const;
+export const PARTS = ['overview', 'favorites', 'scenes', 'rooms'] as const;
 
 export interface ScreenSettings {
   /** The page to begin with, as in the address: `raum/5`. Null: as set for the whole view. */
@@ -300,12 +302,48 @@ export interface DeviceSetup extends Pick<Home, 'spaces' | 'devices'> {
     value_type: string;
     readable: boolean;
     writable: boolean;
+    /** Where the ETS project uses the address. */
+    rooms: string[];
   }[];
 }
 
 export type Suggestion = Pick<Device, 'kind' | 'name' | 'space_id' | 'slots'> & {
   source_id: string | null;
 };
+
+export interface Activity {
+  id: number;
+  at: string;
+  who: string;
+  is_panel: boolean;
+  device: string;
+  room: string | null;
+  /** What was operated. Null for a datapoint without a device. */
+  slot: string | null;
+  value_type: string;
+  unit: string | null;
+  value: boolean | number | string | null;
+  /** Why it was refused. */
+  error: string | null;
+}
+
+export interface StoredBackup {
+  name: string;
+  reason: 'migration' | 'restore';
+  created_at: string;
+  size: number;
+}
+
+/** Which steps of the setup are done. */
+export interface Guide {
+  active: boolean;
+  connection: boolean;
+  datapoints: boolean;
+  devices: boolean;
+  plans: boolean;
+  users: boolean;
+  access: boolean;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -340,6 +378,9 @@ async function request<T>(
     throw new ApiError('network');
   }
   if (response.status === 204) return undefined as T;
+  if (response.headers.get('Content-Type') === 'application/octet-stream') {
+    return (await response.blob()) as T;
+  }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const code = typeof data?.detail === 'string' ? data.detail : 'unknown';
@@ -441,6 +482,28 @@ export const api = {
   applyImport: (token: string) =>
     request<ImportStatus>('POST', '/admin/knx/import/apply', { token }),
   discardImport: () => request<void>('DELETE', '/admin/knx/import'),
+  guide: () => request<Guide>('GET', '/admin/guide'),
+  endGuide: () => request<void>('DELETE', '/admin/guide'),
+  activity: (search: string, before: number | null) =>
+    request<{ entries: Activity[]; more: boolean }>(
+      'GET',
+      `/admin/activity?search=${encodeURIComponent(search)}${before === null ? '' : `&before=${before}`}`,
+    ),
+  backups: () => request<StoredBackup[]>('GET', '/admin/backups'),
+  createBackup: (password: string, file_password: string) =>
+    request<Blob>('POST', '/admin/backups', { password, file_password }),
+  restoreStored: (name: string, password: string) =>
+    request<void>('POST', '/admin/backups/restore', { name, password }),
+  restoreFile: (file: File, password: string, filePassword: string) =>
+    request<void>('POST', '/admin/backups/upload', file, {
+      'X-Password': encodeURIComponent(password),
+      'X-File-Password': encodeURIComponent(filePassword),
+    }),
+  /** Only before there is an account. */
+  restoreFirst: (file: File, filePassword: string) =>
+    request<void>('POST', '/setup/restore', file, {
+      'X-File-Password': encodeURIComponent(filePassword),
+    }),
   panels: () => request<Panel[]>('GET', '/admin/panels'),
   /** The key is in this answer only. */
   addPanel: (input: PanelInput) => request<Panel & { key: string }>('POST', '/admin/panels', input),

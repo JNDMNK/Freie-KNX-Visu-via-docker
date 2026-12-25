@@ -11,6 +11,7 @@ p { margin: 8px 0; }
 .notice { padding: 12px 16px; background: #a82a1c; color: #ffffff; font-weight: bold; }
 .bar { overflow: hidden; background: #ffffff; border-bottom: 1px solid #ccd3db; }
 .tab { float: left; width: 50%; height: 72px; line-height: 72px; text-align: center; font-size: 22px; font-weight: bold; color: #1f5fae; }
+.thirds .tab { width: 33.33%; }
 .tab.here { background: #1f5fae; color: #ffffff; }
 .tab.back { text-align: left; padding-left: 16px; }
 .chips { padding-top: 12px; overflow: hidden; }
@@ -63,6 +64,12 @@ p { margin: 8px 0; }
 .buttons .button { float: left; margin: 0 1%; }
 .two .button { width: 48%; }
 .three .button { width: 31.33%; }
+.setpoint .button { width: 27%; }
+.setpoint-value { float: left; width: 40%; height: 76px; line-height: 76px; font-size: 32px; font-weight: bold; text-align: center; }
+.choice .button { width: 48%; margin-bottom: 8px; height: 64px; line-height: 60px; font-size: 20px; background: #ffffff; color: #1b1f24; border: 2px solid #55606c; }
+.choice .button.here { background: #1f5fae; color: #ffffff; border-color: #1f5fae; }
+.choice .button:active { background: #dfe4ea; }
+.dot { display: inline-block; width: 24px; height: 24px; margin-right: 8px; border: 1px solid #55606c; border-radius: 12px; vertical-align: middle; }
 .big { font-size: 24px; }
 .level { margin: 24px 0; }
 .level-title { font-size: 20px; font-weight: bold; }

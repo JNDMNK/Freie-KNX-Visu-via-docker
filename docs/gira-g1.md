@@ -18,6 +18,8 @@ direkt über `http://<IP-des-Servers>:3004`, nie über den Reverse Proxy. Die Ve
 
 - Ein Tipp auf das Symbol eines Geräts schaltet. Ist der Status unsicher, öffnet er die Einzelseite.
 - Ein Tipp auf den Namen oder ein langer Druck auf das Symbol öffnet die Seite mit großen Tasten und Reglern.
+- Farben gibt es als feste Auswahl, die Solltemperatur mit „+“ und „−“. Die App sendet kurz nach dem letzten Tipp.
+- Szenen und Taster stehen auf einer eigenen Seite.
 - Nach zwei Minuten ohne Berührung erscheint wieder die Startseite.
 - Ohne Verbindung steht oben ein Hinweis, alle Werte gelten als veraltet und Befehle werden abgelehnt.
 - Klappt der WebSocket nicht, fragt die Seite alle drei Sekunden nach.

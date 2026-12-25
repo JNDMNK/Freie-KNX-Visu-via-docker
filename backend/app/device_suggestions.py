@@ -8,7 +8,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from .devices import KINDS
+from .devices import COLORS, KINDS
 from .drivers.base import ValueType
 from .knx_project import Project
 from .models import Datapoint, Space
@@ -18,7 +18,9 @@ PURPOSE = re.compile(
     r"(?<!\w)(ein\s*/\s*aus|auf\s*/\s*ab|on\s*/\s*off|up\s*/\s*down|schalten|schaltung|status\w*"
     r"|rückm\w*\.?|rueckm\w*\.?|rm|feedback|dimm(?:en|wert|er)?|wert|helligkeit(?:swert)?|absolut"
     r"|relativ|position|höhe|lamellen?(?:position|winkel)?|fahren|bewegen|langzeit|kurzzeit|lang"
-    r"|kurz|stopp?|step|switch|brightness|slat|move|value|sperren?)(?!\w)",
+    r"|kurz|stopp?|step|switch|brightness|slat|move|value|sperren?"
+    r"|farb(?:e|wert|temperatur)|rgbw?|colou?r|soll\w*|ist\w*|setpoint|betriebsart\w*"
+    r"|stellgröße\w*|stellwert|mode)(?!\w)",
     re.I,
 )
 SEPARATORS = re.compile(r"[\s:;,/|_()\[\]\u2013-]+")
@@ -27,6 +29,7 @@ LIGHT = re.compile(r"licht|leucht|lampe|spot|\bled|strahler|light|lamp", re.I)
 SETPOINT = re.compile(r"soll|setpoint", re.I)
 STATUS = re.compile(r"(?<!\w)(status|rückm\w*\.?|rueckm\w*\.?|rm|feedback)(?!\w)", re.I)
 SLAT = re.compile(r"lamell|winkel|slat", re.I)
+VALVE = re.compile(r"stell|heiz|valve|heat", re.I)
 STOP = re.compile(r"stop|kurz|step", re.I)
 NAMED = (
     ("window", re.compile(r"fenster|tür|kontakt|window|door", re.I)),
@@ -106,7 +109,8 @@ def match_slots(point: Datapoint, points: Sequence[Datapoint], kind: str) -> dic
     # The chosen one first, so it wins over others that fit as well.
     members = [point, *(other for other in points if other is not point and _base(other) == base)]
     device = _control(members, kind)
-    if device is None or (device.kind == "blind") != (kind == "blind"):
+    special = ("blind", "heating")
+    if device is None or (device.kind != kind and (device.kind in special or kind in special)):
         return {}
     allowed = KINDS[kind].slots
     return {slot: point_id for slot, point_id in device.slots.items() if slot in allowed}
@@ -141,9 +145,25 @@ def _first(
 
 
 def _control(points: list[Datapoint], name: str) -> Suggestion | None:
-    """A light, switch or blind made of these datapoints, or None if they command nothing."""
+    """A light, switch, blind or heating made of these datapoints, or None without commands."""
     switch, percent, up_down = ValueType.SWITCH, ValueType.PERCENT, ValueType.UP_DOWN
+    number, mode = ValueType.NUMBER, ValueType.MODE
     slots: dict[str, int | None]
+    needed: tuple[str, ...]
+    degrees = [point for point in points if point.unit == "°C"]
+    setpoint = _first(degrees, number, command=True, name=SETPOINT)
+    if setpoint or _first(points, mode, command=True):
+        slots = {
+            "value": _first(degrees, number, command=False, without=SETPOINT),
+            "setpoint": setpoint,
+            "setpoint_status": _first(degrees, number, command=False, name=SETPOINT),
+            "mode": _first(points, mode, command=True),
+            "mode_status": _first(points, mode, command=False),
+            "heating_status": _first(points, percent, switch, command=False, name=VALVE),
+        }
+        return Suggestion(
+            "heating", "", None, {key: value for key, value in slots.items() if value}
+        )
     move = _first(points, up_down, command=True)
     if move or BLIND.search(name):
         slots = {
@@ -162,11 +182,15 @@ def _control(points: list[Datapoint], name: str) -> Suggestion | None:
             "switch_status": _first(points, switch, command=False),
             "brightness": _first(points, percent, command=True),
             "brightness_status": _first(points, percent, command=False),
+            "color": _first(points, *COLORS, command=True),
+            "color_status": _first(points, *COLORS, command=False),
+            "color_temperature": _first(points, ValueType.KELVIN, command=True),
+            "color_temperature_status": _first(points, ValueType.KELVIN, command=False),
         }
-        kind, needed = "light", ("switch", "brightness")
-        if slots["brightness"] is None and not LIGHT.search(name):
+        kind, needed = "light", ("switch", "brightness", "color", "color_temperature")
+        if not LIGHT.search(name) and not any(slots[slot] for slot in needed[1:]):
             kind = "switch"
-            del slots["brightness"], slots["brightness_status"]
+            slots = {slot: slots[slot] for slot in ("switch", "switch_status")}
     if not any(slots[slot] for slot in needed if slot in slots):
         return None
     return Suggestion(kind, "", None, {key: value for key, value in slots.items() if value})

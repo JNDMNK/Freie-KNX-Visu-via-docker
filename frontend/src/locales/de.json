@@ -7,7 +7,9 @@
   "setup": {
     "title": "Willkommen",
     "intro": "Lege zuerst dein Admin-Konto für KNX-Visu an. Damit verwaltest du später Geräte, Räume und Benutzer.",
-    "submit": "Konto anlegen"
+    "submit": "Konto anlegen",
+    "restore": "Ich habe schon eine Sicherung",
+    "restoreIntro": "Damit ziehst du mit allen Räumen, Geräten und Benutzern auf diesen Server um. Danach meldest du dich mit deinem bisherigen Konto an."
   },
   "login": {
     "title": "Anmelden",
@@ -58,7 +60,9 @@
     "sidebar": "Räume und Pläne",
     "menu": "Menü",
     "start": "Start",
-    "more": "Mehr"
+    "more": "Mehr",
+    "scenes": "Szenen",
+    "noScenes": "In dieser Ansicht gibt es noch keine Szenen."
   },
   "update": {
     "title": "Version",
@@ -116,7 +120,8 @@
     },
     "trigger": {
       "true": "Ausgelöst"
-    }
+    },
+    "scene": "Szene {{number}}"
   },
   "command": {
     "send": "Senden",
@@ -148,7 +153,10 @@
     "ansichten": "Ansichten",
     "benutzer": "Benutzer",
     "panels": "Panels",
-    "zugriff": "Zugriff von außen"
+    "zugriff": "Zugriff von außen",
+    "einrichtung": "Einrichtung",
+    "protokoll": "Protokoll",
+    "sicherung": "Sicherung"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -214,7 +222,13 @@
     "9_007": "Feuchte (%)",
     "13_010": "Energie (Wh)",
     "14_056": "Leistung (W)",
-    "16_000": "Text"
+    "16_000": "Text",
+    "7_600": "Farbtemperatur (K)",
+    "17_001": "Szene",
+    "18_001": "Szene (Abruf)",
+    "20_102": "Betriebsart der Heizung",
+    "232_600": "Farbe (RGB)",
+    "251_600": "Farbe (RGBW)"
   },
   "monitor": {
     "title": "Busmonitor",
@@ -271,6 +285,7 @@
     "shading": "Beschattung",
     "climate": "Klima",
     "security": "Sicherheit",
+    "scene": "Szenen und Taster",
     "other": "Sonstiges"
   },
   "kind": {
@@ -286,7 +301,10 @@
     "presence": "Präsenz",
     "alarm": "Alarm",
     "meter": "Zähler",
-    "value": "Freie Anzeige"
+    "value": "Freie Anzeige",
+    "heating": "Heizung (Raumthermostat)",
+    "scene": "Szene",
+    "button": "Taster"
   },
   "slot": {
     "switch": "Schalten",
@@ -299,7 +317,18 @@
     "position_status": "Status Position",
     "slat": "Lamelle",
     "slat_status": "Status Lamelle",
-    "value": "Wert"
+    "value": "Wert",
+    "color": "Farbe",
+    "color_status": "Status Farbe",
+    "color_temperature": "Farbtemperatur",
+    "color_temperature_status": "Status Farbtemperatur",
+    "setpoint": "Solltemperatur",
+    "setpoint_status": "Status Solltemperatur",
+    "mode": "Betriebsart",
+    "mode_status": "Status Betriebsart",
+    "heating_status": "Heizt gerade (oder Stellgröße)",
+    "scene": "Szene",
+    "press": "Auslösen"
   },
   "device": {
     "noStatus": "Keine Statusadresse",
@@ -326,7 +355,27 @@
     "stop": "Stopp",
     "brightness": "Helligkeit",
     "position": "Position",
-    "slat": "Lamelle"
+    "slat": "Lamelle",
+    "ready": {
+      "scene": "Szene starten",
+      "button": "Auslösen"
+    },
+    "start": "{{name}} starten",
+    "wanted": "Soll {{value}} °C",
+    "heats": {
+      "true": "Heizt",
+      "false": "Heizt nicht"
+    },
+    "color": "Farbe",
+    "hue": "Farbton",
+    "saturation": "Sättigung",
+    "value": "Helligkeit der Farbe",
+    "white": "Weißanteil",
+    "color_temperature": "Farbtemperatur",
+    "setpoint": "Solltemperatur",
+    "colder": "Kälter",
+    "warmer": "Wärmer",
+    "mode": "Betriebsart"
   },
   "rooms": {
     "title": "Räume",
@@ -353,7 +402,7 @@
     "name": "Name",
     "kind": "Art",
     "room": "Raum",
-    "search": "Name oder Gruppenadresse suchen",
+    "search": "Name, Gruppenadresse oder Raum suchen",
     "choose": "Bitte einen Datenpunkt aus der Liste wählen oder das Feld leeren.",
     "favorite": "Als Favorit auf der Startseite zeigen",
     "hidden": "Ausblenden",
@@ -363,7 +412,11 @@
     "all": "Allen Räumen",
     "empty": "Hier gibt es noch keine Geräte.",
     "matching": "Diese Datenpunkte passen dem Namen nach dazu:",
-    "takeMatching": "Übernehmen"
+    "takeMatching": "Übernehmen",
+    "number": "Szenennummer",
+    "numberHint": "Die Nummer aus der ETS, 1 bis 64. Mehrere Szenen können dieselbe Gruppenadresse nutzen.",
+    "color": "Farbe und Farbtemperatur",
+    "sendsOff": "Sendet Aus (0) statt Ein (1)"
   },
   "suggestions": {
     "title": "Gerätevorschläge",
@@ -435,7 +488,11 @@
     "two_factor_needed": "Admins brauchen über die Domain eine Zwei-Faktor-Anmeldung. Öffne die App im Heimnetz über die IP-Adresse des Servers und schalte sie unter „Mehr“ ein.",
     "two_factor_on": "Die Zwei-Faktor-Anmeldung ist schon eingeschaltet.",
     "two_factor_off": "Die Zwei-Faktor-Anmeldung ist nicht eingeschaltet.",
-    "domain_missing": "Bitte trage zuerst deine Domain ein und speichere."
+    "domain_missing": "Bitte trage zuerst deine Domain ein und speichere.",
+    "backup_invalid": "Diese Datei ist keine gültige Sicherung oder sie ist beschädigt.",
+    "backup_password_wrong": "Das Passwort der Datei stimmt nicht, oder die Datei ist beschädigt.",
+    "backup_newer": "Die Sicherung stammt aus einer neueren Version. Bitte aktualisiere zuerst die App.",
+    "backup_missing": "Diese Sicherung gibt es nicht mehr."
   },
   "map": {
     "plans": "Grundrisse",
@@ -541,7 +598,10 @@
     "value": "Anzeige",
     "star": "Stern",
     "room": "Raum",
-    "arrow": "Pfeil"
+    "arrow": "Pfeil",
+    "heating": "Heizkörper",
+    "scene": "Szene",
+    "button": "Taster"
   },
   "more": {
     "password": "Passwort ändern",
@@ -610,7 +670,8 @@
     "part": {
       "overview": "Überblick",
       "favorites": "Favoriten",
-      "rooms": "Räume"
+      "rooms": "Räume",
+      "scenes": "Szenen und Taster"
     },
     "phoneHint": "Gibt es Favoriten, stehen die Räume auf dem Handy nur unter „Räume“.",
     "saveAndShow": "Speichern und Vorschau zeigen",
@@ -788,5 +849,105 @@
       }
     },
     "rescue": "Falls etwas nicht mehr geht: Die App im Heimnetz über die IP-Adresse des Servers öffnen. In der Konsole des Containers setzt „knx-visu reset-access“ alles auf dieser Seite zurück."
+  },
+  "mode": {
+    "auto": "Automatik",
+    "comfort": "Komfort",
+    "standby": "Standby",
+    "economy": "Nacht",
+    "building_protection": "Frostschutz"
+  },
+  "color": {
+    "warmWhite": "Warmweiß",
+    "white": "Weiß",
+    "red": "Rot",
+    "orange": "Orange",
+    "yellow": "Gelb",
+    "green": "Grün",
+    "turquoise": "Türkis",
+    "blue": "Blau",
+    "violet": "Violett",
+    "pink": "Pink"
+  },
+  "activity": {
+    "title": "Protokoll",
+    "intro": "Wer hat wann was geschaltet. Die App behält die Einträge 90 Tage lang. Bedienungen an Wandtastern stehen nicht darin, weil KNX nicht meldet, wer gedrückt hat.",
+    "search": "Nach Person, Gerät oder Raum suchen",
+    "refresh": "Aktualisieren",
+    "empty": "Keine Einträge gefunden.",
+    "more": "Ältere anzeigen",
+    "time": "Zeit",
+    "who": "Wer",
+    "device": "Gerät",
+    "room": "Raum",
+    "command": "Befehl",
+    "result": "Ergebnis",
+    "sent": "Gesendet",
+    "invalid": "Ungültiger Wert",
+    "panel": "Panel {{name}}"
+  },
+  "backup": {
+    "title": "Sicherung herunterladen",
+    "intro": "Eine Datei mit allem: Räume, Geräte, Grundrisse, Ansichten, Benutzer und Zugangsdaten. Bewahre sie außerhalb des Servers auf.",
+    "filePassword": "Passwort der Sicherungsdatei",
+    "filePasswordHint": "Mindestens {{count}} Zeichen. Ohne dieses Passwort lässt sich die Datei nie wieder öffnen.",
+    "filePasswordRepeat": "Passwort der Datei wiederholen",
+    "ownPassword": "Dein Anmeldepasswort",
+    "create": "Sicherung erstellen",
+    "working": "Bitte warten …",
+    "done": "Die Sicherung ist fertig und wird heruntergeladen.",
+    "restoreTitle": "Wiederherstellen",
+    "restoreIntro": "Holt einen früheren Stand zurück. Vor Aktualisierungen und vor jedem Wiederherstellen legt die App von selbst eine Sicherung an.",
+    "source": "Sicherung",
+    "fromFile": "Heruntergeladene Datei",
+    "reason": {
+      "migration": "Vor der Aktualisierung am {{date}} ({{size}} MB)",
+      "restore": "Vor dem Wiederherstellen am {{date}} ({{size}} MB)"
+    },
+    "file": "Datei (.knxvisu)",
+    "warning": "Alles, was seit dieser Sicherung geändert wurde, ist danach weg. Alle Benutzer melden sich neu an.",
+    "restore": "Wiederherstellen"
+  },
+  "guide": {
+    "title": "Einrichtung",
+    "intro": "In wenigen Schritten zur fertigen Visualisierung. Du kannst jederzeit aufhören und später weitermachen.",
+    "ready": "Das Wichtigste ist eingerichtet. Die übrigen Schritte kannst du jederzeit nachholen.",
+    "optional": "freiwillig",
+    "done": "erledigt",
+    "start": "Jetzt einrichten",
+    "open": "Öffnen",
+    "finish": "Einrichtung abschließen",
+    "next": "Einrichtung, nächster Schritt: {{title}}",
+    "allDone": "Alle Schritte der Einrichtung sind erledigt.",
+    "all": "Alle Schritte",
+    "simulator": "Noch keine KNX-Anlage zur Hand? Unter „Simulator“ gibt es ein Beispielhaus zum Ausprobieren.",
+    "account": {
+      "title": "Admin-Konto anlegen",
+      "text": "Damit verwaltest du die App."
+    },
+    "connection": {
+      "title": "KNX verbinden",
+      "text": "IP-Adresse des KNX-IP-Routers oder IP-Interface eintragen und die Verbindung testen."
+    },
+    "datapoints": {
+      "title": "Projekt aus der ETS importieren",
+      "text": "Übernimmt Gruppenadressen und Räume. Ohne Projektdatei legst du die Adressen von Hand an."
+    },
+    "devices": {
+      "title": "Räume und Geräte prüfen",
+      "text": "Die App schlägt Geräte vor. Du prüfst sie und übernimmst, was passt."
+    },
+    "plans": {
+      "title": "Grundriss hochladen",
+      "text": "Ein Bild deines Hauses, auf dem du Geräte platzierst."
+    },
+    "users": {
+      "title": "Ansichten und Benutzer anlegen",
+      "text": "Lege fest, wer welche Räume sieht und bedient."
+    },
+    "access": {
+      "title": "Zugriff über eine Domain",
+      "text": "Für die Nutzung von unterwegs über deinen Reverse Proxy."
+    }
   }
 }

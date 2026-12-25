@@ -31,7 +31,7 @@ def installation(changed: bool) -> str:
         address(2, 0x0C01, "Küche Licht Rückmeldung", "DPST-1-1"),
         address(3, 0x1901, "Temperatur", "DPST-9-1"),
         address(4, 0x1902, "Ohne Typ", None),
-        address(5, 0x1903, "Szene", "DPST-232-600"),
+        address(5, 0x1903, "Szene", "DPST-3-7"),
     ]
     if changed:
         del addresses[2]

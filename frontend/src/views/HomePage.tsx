@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Device, Home, PARTS } from '../api';
-import { CATEGORIES, type Room, roomsOf, summarize } from '../home';
+import { CATEGORIES, type Room, roomsOf, scenesOf, summarize } from '../home';
 import { Icon } from '../icons';
 import { useLive } from '../live';
 import { planFor } from '../plans';
@@ -24,6 +24,7 @@ export function HomePage({ home, place: placeId, parts, isAdmin }: Props) {
   useEffect(() => target.current?.scrollIntoView(), [placeId]);
 
   const favorites = home.devices.filter((device) => device.favorite);
+  const scenes = scenesOf(home);
   const places = [...new Set(rooms.map((item) => item.place))];
   const wanted = rooms.find((item) => item.path.includes(Number(placeId)))?.place;
   const isUnset = isAdmin && home.view === null;
@@ -39,6 +40,9 @@ export function HomePage({ home, place: placeId, parts, isAdmin }: Props) {
       {parts.includes('favorites') && favorites.length > 0 && (
         <Tiles title={t('home.favorites')} devices={favorites} />
       )}
+      {parts.includes('scenes') && scenes.length > 0 && (
+        <Tiles title={t('home.scenes')} devices={scenes} />
+      )}
       {parts.includes('rooms') &&
         places.map((place) => (
           <section key={place} className="group" ref={place === wanted ? target : undefined}>
@@ -52,6 +56,20 @@ export function HomePage({ home, place: placeId, parts, isAdmin }: Props) {
             </ul>
           </section>
         ))}
+    </main>
+  );
+}
+
+export function ScenesPage({ home }: { home: Home }) {
+  const { t } = useTranslation();
+  const scenes = scenesOf(home);
+  return (
+    <main className="home">
+      {scenes.length > 0 ? (
+        <Tiles title={t('home.scenes')} devices={scenes} />
+      ) : (
+        <p>{t('home.noScenes')}</p>
+      )}
     </main>
   );
 }

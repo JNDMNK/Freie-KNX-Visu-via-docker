@@ -11,6 +11,7 @@ export const CHOICES = [
   'blind',
   'temperature',
   'setpoint',
+  'heating',
   'humidity',
   'wind',
   'illuminance',
@@ -24,6 +25,8 @@ export const CHOICES = [
   'pump',
   'value',
   'star',
+  'scene',
+  'button',
   'room',
   'arrow',
 ];

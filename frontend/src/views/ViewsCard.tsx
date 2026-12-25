@@ -366,6 +366,9 @@ function ScreenFields({ screen, input, setup, plans, onChange }: ScreenProps) {
           {mode !== 'map' && (
             <optgroup label={t('home.rooms')}>
               <option value="raeume">{t('home.start')}</option>
+              {setup.devices.some((device) => device.category === 'scene') && (
+                <option value="szenen">{t('home.scenes')}</option>
+              )}
               {rooms.map((space) => (
                 <option key={space.id} value={`raum/${space.id}`}>
                   {space.name}

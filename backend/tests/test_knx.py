@@ -16,7 +16,15 @@ from app.access import Access
 from app.config import Settings
 from app.driver_setup import find_driver
 from app.drivers import knx
-from app.drivers.base import DatapointSpec, Driver, DriverError, DriverSink, ValueType
+from app.drivers.base import (
+    DatapointSpec,
+    Driver,
+    DriverError,
+    DriverSink,
+    Value,
+    ValueType,
+    check_value,
+)
 from app.drivers.knx import KnxDriver, check_connection, normalize_address
 from app.drivers.knx_dpt import codec_for
 from app.live import LiveHub, Point, Reading, WriteRefused
@@ -221,7 +229,7 @@ def test_datapoint_types_translate_both_ways(
 
 
 def test_datapoint_type_limits() -> None:
-    for unsupported in ("", "x", "1.x", "-1", "999.001", "232.600", "3.007"):
+    for unsupported in ("", "x", "1.x", "-1", "999.001", "3.007"):
         assert codec_for(unsupported) is None
     percent, trigger = codec_for("5.001"), codec_for("1.017")
     assert percent and trigger
@@ -234,6 +242,32 @@ def test_datapoint_type_limits() -> None:
     assert temperature
     with pytest.raises(DriverError):
         temperature.encode(-1000.0)
+
+
+@pytest.mark.parametrize(
+    ("dpt", "value", "raw"),
+    [
+        ("232.600", "#ff8000", (0xFF, 0x80, 0x00)),
+        ("251.600", "#ff800040", (0xFF, 0x80, 0x00, 0x40, 0x00, 0x0F)),
+        ("7.600", 2700.0, (0x0A, 0x8C)),
+        ("17.001", 5, (4,)),
+        ("18.001", 5, (4,)),  # recalls, never stores
+        ("20.102", "economy", (3,)),
+    ],
+)
+def test_colors_scenes_and_modes(dpt: str, value: Value, raw: tuple[int, ...]) -> None:
+    codec = codec_for(dpt)
+    assert codec
+    assert check_value(codec.value_type, value) == value
+    assert codec.encode(value) == DPTArray(raw)
+    assert codec.decode(DPTArray(raw)) == value
+
+
+def test_a_part_of_a_color_is_no_color() -> None:
+    codec = codec_for("251.600")
+    assert codec
+    with pytest.raises(ValueError, match="part"):
+        codec.decode(DPTArray((1, 2, 3, 4, 0, 0b1110)))
 
 
 def test_group_addresses_are_normalized() -> None:
@@ -313,7 +347,7 @@ def test_setting_up_knx_in_the_browser(
 
     assert refused({}) == "address_in_use"
     assert refused({"address": "x"}) == "invalid_address"
-    assert refused({"address": "1/1/9", "dpt": "232.600"}) == "dpt_unsupported"
+    assert refused({"address": "1/1/9", "dpt": "3.007"}) == "dpt_unsupported"
     assert refused({"address": "1/1/9", "readable": False}) == "datapoint_unused"
     assert admin.put(path, json={**point, "name": "Lampe"}).json()["name"] == "Lampe"
     assert admin.delete(path).status_code == 204

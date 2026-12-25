@@ -38,6 +38,9 @@ Setup must work without programming knowledge and without editing configuration 
     `announce_change`, so open connections read their rights again at once.
   - `api/live.py`: WebSocket `/api/live`. Values out, commands in, session checked again on every
     command and heartbeat.
+  - `activity.py`: the log of who operated what. Commands are recorded in `api/live.py` and `panel/pages.py`.
+  - `backup.py`: the encrypted backup file and restoring. `api/backup.py`: stops the drivers, swaps, starts again.
+  - `api/guide.py`: what is left to set up after the first account.
   - `panel/`: server-rendered pages for old wall panels, separate from React. `pages.py` has pages, status and
     commands, `status.py` puts the status into words by the same rules as `src/home.ts`: change both together.
     `api/panels.py`: managing them. The key of a panel must never reach a log, so it is not in WebSocket paths.
@@ -45,7 +48,8 @@ Setup must work without programming knowledge and without editing configuration 
   - `knx_project.py`: reads uploads, starts the importer for `.knxproj`. `knx_import.py`: compares and takes over.
 - `importer/`: separate GPL-2.0-only program for `.knxproj`, see its README. The only contact is its JSON output.
 - `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection,
-  `src/home.ts` decides what a device shows and sends, `src/command.ts` tracks a pending command. `src/editor.ts` holds
+  `src/home.ts` decides what a device shows and sends, `src/command.ts` tracks a pending command,
+  `src/color.ts` converts colors and `src/views/DeviceControls.tsx` has the controls of an open device. `src/editor.ts` holds
   the steps of the plan editor (undo, copy), `src/plans.ts` zooming and the way from rooms to plans.
   `src/views/Main.tsx` is the frame around the pages for PC, tablet and phone, `src/screen.ts` decides which one
   and with what the app opens. `public/sw.js` only shows an offline notice, it must never keep pages or values.

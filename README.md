@@ -3,9 +3,10 @@
 Freie, selbst gehostete Visualisierung für KNX. Sie läuft als einzelner Docker-Container, zum Beispiel
 auf Unraid, und wird komplett im Browser eingerichtet.
 
-> **Stand:** Im Aufbau. Fertig sind KNX-Verbindung, Import aus der ETS, Raumansicht und Grundrisse
-> mit Licht, Schaltern, Jalousien und Anzeigen, Benutzer mit eigenen Ansichten und Layouts für PC, Tablet
-> und Handy. Der Panel-Modus für das Gira G1 ist noch nicht auf einem echten Gerät geprüft.
+> **Stand:** Alle geplanten Funktionen sind da: KNX-Verbindung, Import aus der ETS, Räume und Grundrisse, Licht mit
+> Farbe, Jalousien, Heizung, Szenen, Benutzer mit eigenen Ansichten, Zugriff von außen und Sicherung. Bis
+> Version 1.0.0 folgt die Erprobung an echten Anlagen. Der Panel-Modus für das Gira G1 ist noch nicht auf
+> einem echten Gerät geprüft.
 
 ## Starten
 
@@ -30,7 +31,8 @@ docker run -d --name knx-visu --restart unless-stopped \
   ghcr.io/jndmnk/freie-knx-visu-via-docker:latest
 ```
 
-Danach `http://<IP-des-Servers>:3004` öffnen und das Admin-Konto anlegen. Das geht aus
+Danach `http://<IP-des-Servers>:3004` öffnen und das Admin-Konto anlegen. Die App führt dich dann durch die
+weiteren Schritte. Das Anlegen geht aus
 Sicherheitsgründen nur direkt im Heimnetz, nicht über einen Reverse Proxy.
 
 Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
@@ -52,7 +54,7 @@ Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
 - [Benutzer, Ansichten, App und Kiosk-Modus](docs/benutzer-und-ansichten.md)
 - [Gira G1 und andere Wandpanels](docs/gira-g1.md)
 - [Zugriff von außen und Zwei-Faktor-Anmeldung](docs/zugriff-von-aussen.md)
-- [Passwort vergessen und Datensicherung](docs/betrieb.md)
+- [Passwort vergessen, Sicherung, Umzug und Protokoll](docs/betrieb.md)
 - [Weitere Systeme anbinden](docs/treiber.md)
 - [Versionen, Updates und GitHub-Einstellungen](docs/releases.md)
 - [Lizenzen](docs/lizenzen.md)

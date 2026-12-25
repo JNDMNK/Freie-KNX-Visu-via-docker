@@ -9,6 +9,8 @@
   var ANSWER_MS = 5000;
   var IDLE_MS = 120000;
   var LONG_PRESS_MS = 500;
+  var SETTLE_MS = 900;
+  var SETPOINTS = [5, 35];
   var UNKNOWN_KEY = 4401;
 
   var TEXTS = {
@@ -23,6 +25,7 @@
     not_connected: 'Nicht gesendet: Verbindung unterbrochen',
     not_allowed: 'Dafür fehlt die Freigabe',
     no_answer: 'Unklar, ob der Befehl ankam',
+    sent: 'Gesendet',
     failed: 'Der Befehl konnte nicht gesendet werden'
   };
 
@@ -42,6 +45,7 @@
   var idleTimer = null;
   var asked = null;
   var dragging = false;
+  var wished = null;
 
   function each(list, work) {
     var index;
@@ -66,14 +70,40 @@
     return cell.text;
   }
 
+  function range(slider) {
+    return {
+      low: Number(slider.getAttribute('data-low') || 0),
+      high: Number(slider.getAttribute('data-high') || 100),
+      round: Number(slider.getAttribute('data-round') || 1),
+      unit: slider.getAttribute('data-unit') || '%'
+    };
+  }
+
   function showLevel(slider, level) {
     var known = typeof level === 'number';
+    var its = range(slider);
+    var part = known ? Math.max(0, Math.min(1, (level - its.low) / (its.high - its.low))) : 0;
     slider.className = known ? 'slider' : 'slider empty';
-    slider.querySelector('.fill').style.width = (known ? level : 0) + '%';
+    slider.querySelector('.fill').style.width = part * 100 + '%';
     write(
       slider.parentNode.querySelector('.level-value'),
-      known ? Math.round(level) + ' %' : TEXTS.unknown
+      known ? Math.round(level) + ' ' + its.unit : TEXTS.unknown
     );
+  }
+
+  function showSetpoint(element, value) {
+    write(
+      element.querySelector('.setpoint-value'),
+      typeof value === 'number' ? String(value).replace('.', ',') + ' °C' : TEXTS.unknown
+    );
+  }
+
+  /* Marks the reported color and mode among the buttons. */
+  function showChosen(element, chosen) {
+    each(element.querySelectorAll('.choice .button'), function (button) {
+      var isIt = online && chosen[button.getAttribute('data-slot')] === JSON.parse(button.getAttribute('data-value'));
+      button.className = button.className.replace(' here', '') + (isIt ? ' here' : '');
+    });
   }
 
   function show(element) {
@@ -85,7 +115,7 @@
     var face;
     var color;
     if (!cell) { return; }
-    certain = online && cell.state === 'current';
+    certain = online && (cell.state === 'current' || cell.state === 'ready');
     active = certain && cell.active;
     element.className = element.className.split(' ')[0] +
       (element.className.indexOf('chip ') === 0 ? ' ' + element.className.split(' ')[1] : '') +
@@ -111,6 +141,10 @@
         showLevel(slider, online ? cell.levels[slider.getAttribute('data-slot')] : null);
       });
     }
+    if (element.querySelector('.setpoint')) {
+      showSetpoint(element, wished !== null ? wished : online ? cell.levels.setpoint : null);
+    }
+    if (cell.chosen) { showChosen(element, cell.chosen); }
   }
 
   function showAll() {
@@ -259,7 +293,13 @@
       } else if (answer.error) {
         end(TEXTS[answer.error] || TEXTS.failed);
       } else if (!waits) {
-        end('');
+        end(TEXTS.sent);
+        setTimeout(function () {
+          if (notes[name] === TEXTS.sent) {
+            notes[name] = '';
+            showAll();
+          }
+        }, ANSWER_MS);
       } else {
         mine.timer = setTimeout(function () { end(TEXTS.silent); }, ANSWER_MS);
         if (!socketWorks) { poll(); }
@@ -321,12 +361,37 @@
     });
   }
 
+  /* Several taps in a row become one command. */
+  function prepareSetpoint(element) {
+    var device = owner(element);
+    var timer = null;
+    each(element.querySelectorAll('[data-step]'), function (button) {
+      on(button, 'click', function (event) {
+        var reported = cells[device.getAttribute('data-cell')].levels.setpoint;
+        event.preventDefault();
+        if (!online || (wished === null && typeof reported !== 'number')) { return; }
+        wished = Math.max(SETPOINTS[0], Math.min(SETPOINTS[1],
+          (wished === null ? reported : wished) + Number(button.getAttribute('data-step'))));
+        showAll();
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          var value = wished;
+          wished = null;
+          showAll(); // back to what the bus says
+          ask(device, 'setpoint', value);
+        }, SETTLE_MS);
+      });
+    });
+  }
+
   function prepareSlider(slider) {
     var level = null;
+    var its = range(slider);
     function follow(event) {
       var box = slider.getBoundingClientRect();
       var point = event.touches && event.touches.length ? event.touches[0] : event;
-      level = Math.round(Math.max(0, Math.min(1, (point.clientX - box.left) / box.width)) * 100);
+      level = its.low + Math.max(0, Math.min(1, (point.clientX - box.left) / box.width)) * (its.high - its.low);
+      level = Math.round(level / its.round) * its.round;
       showLevel(slider, level);
       event.preventDefault();
     }
@@ -393,10 +458,11 @@
 
   each(document.querySelectorAll('[data-tap]'), prepareTap);
   each(document.querySelectorAll('.slider'), prepareSlider);
+  each(document.querySelectorAll('.setpoint'), prepareSetpoint);
   each(document.querySelectorAll('[data-value]'), function (button) {
     on(button, 'click', function (event) {
       event.preventDefault();
-      ask(owner(button), button.getAttribute('data-slot'), button.getAttribute('data-value') === 'true');
+      ask(owner(button), button.getAttribute('data-slot'), JSON.parse(button.getAttribute('data-value')));
     });
   });
   on(document.getElementById('yes'), 'click', answer(true));

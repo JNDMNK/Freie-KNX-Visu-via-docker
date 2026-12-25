@@ -222,8 +222,8 @@ def test_the_simulator_offers_its_devices(admin: TestClient) -> None:
         ("light", "Küche Deckenlicht"),
         ("light", "Wohnzimmer Stehlampe"),
         ("blind", "Wohnzimmer Jalousie"),
-        ("temperature", "Wohnzimmer Heizung: Isttemperatur"),
-        ("setpoint", "Wohnzimmer Heizung: Solltemperatur"),
+        ("light", "Küche LED Band"),
+        ("heating", "Wohnzimmer Heizung"),
         ("window", "Küche Fenster"),
     } <= found
 
