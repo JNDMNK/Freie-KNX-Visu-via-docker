@@ -135,6 +135,8 @@ def test_admin_routes_need_an_admin(
 
 
 def test_cookie_flags_over_http_and_https(admin: TestClient, make_client: MakeClient) -> None:
+    settings = {"admins_need_code": False}
+    assert admin.put("/api/admin/access", json=settings).status_code == 200
     body = {"username": "Jan", "password": PASSWORD}
     local = make_client().post("/api/login", json=body).headers["set-cookie"].lower()
     assert "httponly" in local

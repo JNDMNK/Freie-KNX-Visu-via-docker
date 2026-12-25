@@ -51,6 +51,7 @@ Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
 - [Grundrisse](docs/grundrisse.md)
 - [Benutzer, Ansichten, App und Kiosk-Modus](docs/benutzer-und-ansichten.md)
 - [Gira G1 und andere Wandpanels](docs/gira-g1.md)
+- [Zugriff von außen und Zwei-Faktor-Anmeldung](docs/zugriff-von-aussen.md)
 - [Passwort vergessen und Datensicherung](docs/betrieb.md)
 - [Weitere Systeme anbinden](docs/treiber.md)
 - [Versionen, Updates und GitHub-Einstellungen](docs/releases.md)

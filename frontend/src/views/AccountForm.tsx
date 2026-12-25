@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, type SessionState } from '../api';
+import { ApiError, api, type SessionState } from '../api';
 import { ErrorText } from '../errors';
 
 // Keep in step with MIN_PASSWORD_LENGTH in backend/app/security.py.
@@ -18,6 +18,7 @@ export function AccountForm({ mode, onDone }: Props) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
+  const [code, setCode] = useState<string | null>(null); // null until the server asks for it
   const [problem, setProblem] = useState<Problem | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -38,9 +39,13 @@ export function AccountForm({ mode, onDone }: Props) {
     if (found) return;
     setBusy(true);
     try {
-      onDone(await (isSetup ? api.setup : api.login)(username.trim(), password));
+      const name = username.trim();
+      onDone(
+        await (isSetup ? api.setup(name, password) : api.login(name, password, code ?? undefined)),
+      );
     } catch (caught) {
-      setError(caught);
+      if (caught instanceof ApiError && caught.code === 'code_required') setCode('');
+      else setError(caught);
       setBusy(false);
     }
   }
@@ -71,6 +76,21 @@ export function AccountForm({ mode, onDone }: Props) {
             maxLength={256}
           />
         </label>
+        {code !== null && (
+          <label>
+            {t('twoFactor.code')}
+            <input
+              // biome-ignore lint/a11y/noAutofocus: it appears as the answer to signing in
+              autoFocus
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              maxLength={32}
+            />
+            <span className="hint">{t('twoFactor.codeHint')}</span>
+          </label>
+        )}
         {isSetup && (
           <>
             <p className="hint">{t('field.passwordHint', { count: MIN_PASSWORD_LENGTH })}</p>

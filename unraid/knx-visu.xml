@@ -19,5 +19,5 @@
   <Config Name="Daten" Target="/data" Default="/mnt/user/appdata/knx-visu" Mode="rw" Description="Datenbank und Sicherungen" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/knx-visu</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer, dem die Daten gehören (99 = nobody)" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppe, der die Daten gehören (100 = users)" Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
-  <Config Name="Trusted Proxy" Target="KNXVISU_TRUSTED_PROXIES" Default="" Mode="" Description="IP-Adresse des Nginx Proxy Managers. Leer lassen, solange kein Zugriff über eine Domain nötig ist." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Trusted Proxy" Target="KNXVISU_TRUSTED_PROXIES" Default="" Mode="" Description="Leer lassen. Den Proxy bestätigst du in der App unter Verwaltung, Zugriff von außen." Type="Variable" Display="advanced" Required="false" Mask="false"/>
 </Container>

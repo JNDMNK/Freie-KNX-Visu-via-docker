@@ -7,9 +7,24 @@ from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from sqlalchemy.orm import Session as DbSession
 
-from . import update_check
-from .api import admin, auth, home, knx, knx_import, live, panels, plans, rooms, users, views
+from . import remote_access, update_check
+from .api import (
+    access,
+    admin,
+    auth,
+    home,
+    knx,
+    knx_import,
+    live,
+    panels,
+    plans,
+    rooms,
+    two_factor,
+    users,
+    views,
+)
 from .config import Settings, load_settings
 from .db import make_engine, migrate
 from .deps import DbDep
@@ -43,6 +58,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         backup = migrate(settings, engine)
         if backup:
             log.info("Database migrated, backup kept as %s", backup.name)
+        with DbSession(engine) as db:
+            remote_access.apply(app, remote_access.read(db))
         await start_enabled(engine, hub, app.state.secret_box)
         task = (
             asyncio.create_task(update_check.run_forever(engine))
@@ -66,6 +83,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None,
     )
     app.state.settings = settings
+    app.state.fixed_proxies = settings.trusted_proxies
+    app.state.seen_proxies = remote_access.SeenProxies()
+    app.state.probes = remote_access.Probes()
     app.state.engine = engine
     app.state.live = hub
     app.state.secret_box = load_secret_box(settings)
@@ -89,6 +109,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         users.router,
         views.router,
         panels.router,
+        access.router,
+        two_factor.router,
     ):
         app.include_router(router, prefix="/api")
     app.include_router(panel_router, prefix="/panel")

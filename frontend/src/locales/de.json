@@ -147,7 +147,8 @@
     "grundrisse": "Grundrisse",
     "ansichten": "Ansichten",
     "benutzer": "Benutzer",
-    "panels": "Panels"
+    "panels": "Panels",
+    "zugriff": "Zugriff von außen"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -428,7 +429,13 @@
     "username_taken": "Diesen Benutzernamen gibt es schon.",
     "own_account": "Dein eigenes Konto bleibt Admin und lässt sich nicht löschen.",
     "wrong_password": "Das bisherige Passwort ist falsch.",
-    "view_missing": "Diese Ansicht gibt es nicht mehr. Bitte wähle eine andere."
+    "view_missing": "Diese Ansicht gibt es nicht mehr. Bitte wähle eine andere.",
+    "code_required": "Bitte gib den Code aus deiner Authenticator-App ein.",
+    "wrong_code": "Der Code stimmt nicht oder wurde schon benutzt. Warte auf den nächsten. Geht es weiter nicht, prüfe die Uhrzeit von Handy und Server.",
+    "two_factor_needed": "Admins brauchen über die Domain eine Zwei-Faktor-Anmeldung. Öffne die App im Heimnetz über die IP-Adresse des Servers und schalte sie unter „Mehr“ ein.",
+    "two_factor_on": "Die Zwei-Faktor-Anmeldung ist schon eingeschaltet.",
+    "two_factor_off": "Die Zwei-Faktor-Anmeldung ist nicht eingeschaltet.",
+    "domain_missing": "Bitte trage zuerst deine Domain ein und speichere."
   },
   "map": {
     "plans": "Grundrisse",
@@ -633,7 +640,9 @@
     "noViews": "Es gibt noch keine Ansichten.",
     "toViews": "Ansicht anlegen",
     "delete": "Benutzer löschen",
-    "deleteAsk": "„{{name}}“ löschen? Alle Anmeldungen enden sofort."
+    "deleteAsk": "„{{name}}“ löschen? Alle Anmeldungen enden sofort.",
+    "twoFactorOn": "Zwei-Faktor-Anmeldung ist an.",
+    "twoFactorReset": "Zwei-Faktor-Anmeldung ausschalten"
   },
   "panels": {
     "title": "Panels",
@@ -659,5 +668,125 @@
     "deleteAsk": "„{{name}}“ löschen? Die Adresse gilt dann sofort nicht mehr.",
     "never": "Noch nie geöffnet",
     "seen": "Zuletzt gesehen {{date}}"
+  },
+  "twoFactor": {
+    "title": "Zwei-Faktor-Anmeldung",
+    "intro": "Beim Anmelden fragt die App zusätzlich nach einem Code vom Handy. Ein gestohlenes Passwort allein genügt dann nicht.",
+    "code": "Code aus der Authenticator-App",
+    "codeHint": "Handy nicht zur Hand? Hier geht auch ein Ersatzcode.",
+    "start": "Einschalten",
+    "scan": "Scanne das Bild mit einer Authenticator-App, zum Beispiel mit der Passwort-App deines Handys.",
+    "picture": "QR-Code für die Authenticator-App",
+    "manual": "Oder gib diesen Schlüssel von Hand ein:",
+    "confirm": "Code prüfen und einschalten",
+    "on": "Eingeschaltet. Noch {{count}} Ersatzcodes übrig.",
+    "codes": "Deine Ersatzcodes",
+    "codesHint": "Jeder Code gilt einmal. Bewahre sie außerhalb des Handys auf. Sie werden nur jetzt angezeigt.",
+    "codesDone": "Ich habe sie notiert",
+    "renew": "Neue Ersatzcodes",
+    "off": "Ausschalten"
+  },
+  "access": {
+    "title": "Zugriff über deine Domain",
+    "intro": "So erreichst du die App unterwegs mit HTTPS. Im Heimnetz bleibt sie immer auch direkt über die IP-Adresse des Servers erreichbar.",
+    "risk": "Von außen erreichbar heißt: Auch Fremde können die Anmeldeseite öffnen. Steuerst du Türen, Tore oder eine Alarmanlage, ist ein VPN wie WireGuard oder Tailscale sicherer. Dann brauchst du hier nichts einzurichten.",
+    "step1": "1. Domain eintragen",
+    "domain": "Domain",
+    "domainHint": "Zum Beispiel knx.example.org. Sie muss auf deinen Anschluss zeigen.",
+    "internal": "Adresse des Servers im Heimnetz",
+    "internalHint": "IP-Adresse und Port, unter denen du die App zu Hause öffnest.",
+    "step2": "2. Proxy einrichten",
+    "proxy": "Welchen Proxy nutzt du?",
+    "kinds": {
+      "npm": "Nginx Proxy Manager",
+      "nginx": "Nginx ohne Oberfläche"
+    },
+    "npmIntro": "Öffne den Nginx Proxy Manager und wähle „Hosts“, „Proxy Hosts“, „Add Proxy Host“. Trage diese Werte ein:",
+    "npmSsl": "Wechsle dann zum Reiter „SSL“:",
+    "npm": {
+      "domain": "Domain Names",
+      "scheme": "Scheme",
+      "host": "Forward Hostname / IP",
+      "port": "Forward Port",
+      "websocket": "Websockets Support",
+      "exploits": "Block Common Exploits",
+      "certificate": "SSL Certificate",
+      "force": "Force SSL",
+      "http2": "HTTP/2 Support"
+    },
+    "on": "einschalten",
+    "certificate": "„Request a new Certificate“, oder ein vorhandenes, das zur Domain passt",
+    "router": "Für das Zertifikat und den Zugriff müssen am Router die Ports 80 und 443 zum Proxy zeigen, nie Port {{port}} der App.",
+    "nginxIntro": "Speichere diesen Text als eigene Datei, zum Beispiel unter /etc/nginx/conf.d/knx-visu.conf. Passe die beiden Pfade zum Zertifikat an und lade Nginx neu.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "step3": "3. Proxy bestätigen",
+    "why": "Die App glaubt Angaben über Absender und HTTPS nur einem Proxy, den du bestätigst. Öffne deine Domain einmal in einem neuen Fenster, dann erscheint er hier.",
+    "seen": "{{ip}} hat eine Anfrage für {{host}} weitergeleitet ({{date}}).",
+    "trust": "Das ist mein Proxy",
+    "none": "Noch keine Anfrage über einen unbekannten Proxy gesehen.",
+    "refresh": "Neu laden",
+    "proxies": "Bestätigte Proxys",
+    "fixed": "{{ip}}, festgelegt in den Einstellungen des Containers",
+    "remove": "Entfernen",
+    "manual": "IP-Adresse von Hand eintragen",
+    "add": "Hinzufügen",
+    "step4": "4. Sicherheit",
+    "needCode": "Admins brauchen über die Domain eine Zwei-Faktor-Anmeldung",
+    "needCodeHint": "Direkt im Heimnetz geht die Anmeldung auch ohne. Schalte die Zwei-Faktor-Anmeldung vorher unter „Mehr“ ein.",
+    "summary": "Zusammenfassung",
+    "summaryDomain": "Domain: {{domain}}",
+    "summaryProxies": "Vertraute Proxys: {{proxies}}",
+    "summaryNone": "keine",
+    "summaryCode": "Admins über die Domain: {{rule}}",
+    "withCode": "nur mit Code",
+    "withoutCode": "nur mit Passwort",
+    "saved": "Gespeichert.",
+    "step5": "5. Verbindung testen",
+    "test": "Verbindung testen",
+    "testing": "Der Test läuft …",
+    "testHint": "Der Server ruft dafür deine Domain selbst auf. Prüfe danach am Handy über das Mobilfunknetz, ob die App auch von außen geht.",
+    "unsaved": "Bitte zuerst speichern.",
+    "check": {
+      "domain": "Domain",
+      "certificate": "Zertifikat",
+      "app": "App",
+      "client": "Absender",
+      "websocket": "Live-Status",
+      "panel": "Panel-Seiten"
+    },
+    "good": "In Ordnung",
+    "bad": "Problem",
+    "result": {
+      "domain": {
+        "found": "Zeigt auf {{detail}}.",
+        "unknown": "Die Domain ist nicht bekannt. Prüfe die Schreibweise und den DNS-Eintrag bei deinem Anbieter."
+      },
+      "certificate": {
+        "valid": "Gültig bis {{date}}.",
+        "invalid": "Das Zertifikat passt nicht oder ist abgelaufen ({{detail}}). Fordere im Proxy ein neues an.",
+        "unreachable": "Unter der Domain antwortet nichts auf Port 443. Prüfe die Portfreigabe. Manche Router lassen den Aufruf der eigenen Domain aus dem Heimnetz nicht zu, dann geht es von außen trotzdem."
+      },
+      "app": {
+        "reached": "Die Domain führt zu dieser App.",
+        "other": "Unter der Domain antwortet etwas anderes. Prüfe IP-Adresse und Port im Proxy."
+      },
+      "client": {
+        "known": "Die App erkennt den echten Absender ({{detail}}).",
+        "no_headers": "Der Proxy {{detail}} meldet nicht, für wen er anfragt. Es fehlen die Zeilen mit X-Forwarded.",
+        "untrusted": "Der Proxy {{detail}} ist noch nicht bestätigt. Hole das bei Schritt 3 nach.",
+        "no_https": "Der Proxy meldet nicht, dass HTTPS benutzt wird. Es fehlt X-Forwarded-Proto.",
+        "no_address": "Der Proxy meldet statt des Absenders sich selbst ({{detail}}). Es fehlt X-Forwarded-For."
+      },
+      "websocket": {
+        "works": "Änderungen kommen sofort an.",
+        "blocked": "Der Live-Status kommt nicht durch. Schalte im Proxy „Websockets Support“ ein."
+      },
+      "panel": {
+        "closed": "Von außen gesperrt, wie es sein soll.",
+        "open": "Von außen erreichbar. Der Proxy entfernt die Zeilen mit X-Forwarded. Bitte ergänze sie."
+      }
+    },
+    "rescue": "Falls etwas nicht mehr geht: Die App im Heimnetz über die IP-Adresse des Servers öffnen. In der Konsole des Containers setzt „knx-visu reset-access“ alles auf dieser Seite zurück."
   }
 }

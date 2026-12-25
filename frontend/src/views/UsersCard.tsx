@@ -158,6 +158,21 @@ export function UsersCard({ username }: { username: string }) {
               {t('error.password_short', { count: MIN_PASSWORD_LENGTH })}
             </p>
           )}
+          {editing !== 'new' && editing.two_factor && (
+            <div className="actions">
+              <span>{t('users.twoFactorOn')}</span>
+              {!isOwn && (
+                <button
+                  type="button"
+                  className="quiet"
+                  disabled={busy}
+                  onClick={() => change(() => api.resetTwoFactor(editing.id))}
+                >
+                  {t('users.twoFactorReset')}
+                </button>
+              )}
+            </div>
+          )}
           {deleting && editing !== 'new' ? (
             <div className="notice">
               <p>{t('users.deleteAsk', { name: editing.username })}</p>

@@ -18,6 +18,9 @@ Setup must work without programming knowledge and without editing configuration 
   - `config.py`: process settings from the environment. User settings belong in the database.
   - `deps.py`: sessions and access. Every protected route uses one of these dependencies.
   - `network.py`: who is calling. Forwarded headers count only from trusted proxies.
+  - `remote_access.py`: the domain, the confirmed proxies and the connection test. `app.state.settings` is replaced
+    when they change, so always read it from there. `api/access.py`: the assistant for it.
+  - `two_factor.py`: codes and recovery codes. `api/two_factor.py`: setting it up for the own account.
   - `middleware.py`: body limit, CSRF check, security headers.
   - `drivers/`: `base.py` is the contract, `simulator.py` and `knx.py` the drivers. See `docs/treiber.md`.
   - `driver_setup.py`: starts the drivers configured in the database.
