@@ -25,12 +25,14 @@ def test_setup_creates_admin_and_signs_in(client: TestClient) -> None:
         "setup_required": True,
         "user": None,
         "version": None,
+        "timezone": None,
     }
     response = client.post("/api/setup", json={"username": " Jan ", "password": PASSWORD})
     assert response.status_code == 201
     state = client.get("/api/session").json()
     assert state["user"] == {"username": "Jan", "role": "admin"}
     assert state["version"] == "0.1.0"
+    assert state["timezone"] == "Europe/Berlin"
 
 
 def test_setup_works_only_once(admin: TestClient, make_client: MakeClient) -> None:

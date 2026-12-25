@@ -321,7 +321,7 @@ async def send_command(
         error = str(refused)
     if datapoint is not None:
         activity.record(
-            db.get_bind().engine, hub, home.name, datapoint, body.value, error, is_panel=True
+            db.get_bind().engine, hub, home.name, datapoint, body.value, error, source="panel"
         )
     return {"error": error}
 

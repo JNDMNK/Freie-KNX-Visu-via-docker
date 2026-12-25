@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session as DbSession
 
-from .. import remote_access, two_factor
+from .. import place, remote_access, two_factor
 from ..deps import (
     ClientDep,
     DbDep,
@@ -42,6 +42,7 @@ class SessionState(BaseModel):
     setup_required: bool
     user: UserOut | None
     version: str | None
+    timezone: str | None  # of the house, for every time shown
 
 
 class SetupIn(BaseModel):
@@ -59,11 +60,12 @@ def setup_required(db: DbSession) -> bool:
     return db.scalar(select(func.count()).select_from(User)) == 0
 
 
-def _state(user: User, version: str) -> SessionState:
+def _state(db: DbSession, user: User, version: str) -> SessionState:
     return SessionState(
         setup_required=False,
         user=UserOut.model_validate({"username": user.username, "role": user.role}),
         version=version,
+        timezone=place.read(db).timezone,
     )
 
 
@@ -82,8 +84,10 @@ def _set_cookie(response: Response, client: Client, token: str) -> None:
 @router.get("/session")
 def read_session(session: OptionalSessionDep, db: DbDep, settings: SettingsDep) -> SessionState:
     if session is None:
-        return SessionState(setup_required=setup_required(db), user=None, version=None)
-    return _state(session.user, settings.version)
+        return SessionState(
+            setup_required=setup_required(db), user=None, version=None, timezone=None
+        )
+    return _state(db, session.user, settings.version)
 
 
 @router.post("/setup", status_code=201, dependencies=[Depends(require_local)])
@@ -101,7 +105,7 @@ def create_first_admin(
     token = create_session(db, user)
     db.commit()
     _set_cookie(response, client, token)
-    return _state(user, settings.version)
+    return _state(db, user, settings.version)
 
 
 @router.post("/login")
@@ -147,7 +151,7 @@ def login(
     token = create_session(db, user)
     db.commit()
     _set_cookie(response, client, token)
-    return _state(user, settings.version)
+    return _state(db, user, settings.version)
 
 
 @router.post("/logout", status_code=204)

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type SessionState } from './api';
 import { ErrorText } from './errors';
+import { setTimeZone } from './i18n';
 import { LiveProvider } from './live';
 import { AccountForm } from './views/AccountForm';
 import { Footer } from './views/Footer';
@@ -24,6 +25,9 @@ export function App() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Before anything below it shows a time.
+  setTimeZone(state?.timezone ?? null);
 
   function begin(next: SessionState) {
     if (state?.setup_required && next.user) window.location.hash = '#/verwaltung/einrichtung';

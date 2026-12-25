@@ -42,7 +42,7 @@ def record(
     point_id: int,
     value: object,
     error: str | None,
-    is_panel: bool = False,
+    source: str = "user",
 ) -> None:
     """The command is over by now, so a problem here must not look like a failed command."""
     seen = hub.look(point_id)
@@ -61,7 +61,7 @@ def record(
             db.add(
                 Activity(
                     who=who,
-                    is_panel=is_panel,
+                    source=source,
                     device=found[0].name if found else spec.name,
                     room=space.name if space else None,
                     slot=found[1] if found else None,

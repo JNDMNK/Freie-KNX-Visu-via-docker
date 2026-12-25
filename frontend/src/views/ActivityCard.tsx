@@ -69,7 +69,7 @@ export function ActivityCard() {
               {entries.map((entry) => (
                 <tr key={entry.id}>
                   <td>{formatDateTime(entry.at)}</td>
-                  <td>{entry.is_panel ? t('activity.panel', { name: entry.who }) : entry.who}</td>
+                  <td>{t(`activity.source.${entry.source}`, { name: entry.who })}</td>
                   <td>{entry.device}</td>
                   <td>{entry.room}</td>
                   <td>
