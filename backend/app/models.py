@@ -204,6 +204,24 @@ class Activity(Base):
     error: Mapped[str | None] = mapped_column(String(64))  # why it was refused
 
 
+class History(Base):
+    """What one datapoint measured during `step` minutes, see `history.py`."""
+
+    __tablename__ = "history"
+    __table_args__ = {"sqlite_with_rowid": False}  # noqa: RUF012
+
+    datapoint_id: Mapped[int] = mapped_column(
+        ForeignKey("datapoint.id", ondelete="CASCADE"), primary_key=True
+    )
+    step: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(primary_key=True)
+    low: Mapped[float]
+    high: Mapped[float]
+    total: Mapped[float]  # of all samples, divided by their number it is the average
+    samples: Mapped[int]
+    last: Mapped[float]
+
+
 class Schedule(Base):
     """Commands at a time of day or with the sun. Minutes count from midnight at the house."""
 

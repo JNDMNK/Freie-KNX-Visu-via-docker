@@ -4,11 +4,15 @@ import type { Device } from '../api';
 import { shownColor } from '../color';
 import { useCommand } from '../command';
 import { ErrorText } from '../errors';
-import { statusOf, toggle } from '../home';
+import { point, statusOf, toggle } from '../home';
 import { Icon, iconFor } from '../icons';
 import { useLive } from '../live';
 import { Controls } from './DeviceControls';
 import { Dialog } from './Dialog';
+import { History } from './HistoryChart';
+
+// What the server keeps a history of, see `history.py`.
+const MEASURED: string[] = ['number', 'percent'];
 
 type Command = ReturnType<typeof useCommand>;
 
@@ -103,7 +107,12 @@ export function DeviceDialog({ device, command, onClose }: DialogProps) {
           </div>
         </>
       ) : (
-        <Controls device={device} command={command} />
+        <>
+          <Controls device={device} command={command} />
+          {MEASURED.includes(point(device, 'value', points)?.value_type ?? '') && (
+            <History device={device} />
+          )}
+        </>
       )}
       <ErrorText error={command.error} />
     </Dialog>

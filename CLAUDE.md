@@ -41,6 +41,8 @@ Setup must work without programming knowledge and without editing configuration 
   - `activity.py`: the log of who operated what. Commands are recorded in `api/live.py` and `panel/pages.py`.
   - `schedules.py`: commands at a time or with the sun (`sun.py`). Missed ones are never made up for.
     `place.py`: time zone and position of the house. `api/schedules.py`: managing both.
+  - `history.py`: samples of measuring devices every minute, summed up in steps, and what the diagrams show.
+    `api/history.py`: reading them, only for who may see the device.
   - `backup.py`: the encrypted backup file and restoring. `api/backup.py`: stops the drivers, swaps, starts again.
   - `api/guide.py`: what is left to set up after the first account.
   - `panel/`: server-rendered pages for old wall panels, separate from React. `pages.py` has pages, status and
@@ -52,7 +54,8 @@ Setup must work without programming knowledge and without editing configuration 
 - `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection,
   `src/home.ts` decides what a device shows and sends, `src/command.ts` tracks a pending command,
   `src/color.ts` converts colors and `src/views/DeviceControls.tsx` has the controls of an open device,
-  `src/schedule.ts` what a schedule can send and how it reads. `src/editor.ts` holds
+  `src/schedule.ts` what a schedule can send and how it reads.
+  `src/curve.ts` and `src/views/HistoryChart.tsx` draw the diagrams, without a library. `src/editor.ts` holds
   the steps of the plan editor (undo, copy), `src/plans.ts` zooming and the way from rooms to plans.
   `src/views/Main.tsx` is the frame around the pages for PC, tablet and phone, `src/screen.ts` decides which one
   and with what the app opens. `public/sw.js` only shows an offline notice, it must never keep pages or values.

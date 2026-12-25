@@ -101,6 +101,47 @@ test('a schedule follows the sun and can be tried out', async ({ page }) => {
   ).toContainText('80 %');
 });
 
+test('shows what a device measured', async ({ page }) => {
+  await signIn(page, '');
+  const heating = await open(page, /Wohnzimmer/, 'Heizung');
+  await expect(heating.getByText(/^Noch keine Werte/)).toBeVisible();
+
+  // Recording takes too long for a test, so only the answer is made up.
+  await page.route('**/history?*', (route) => {
+    const start = Date.parse('2026-12-24T23:00:00Z');
+    const at = (minute: number) => new Date(start + minute * 60_000).toISOString();
+    return route.fulfill({
+      json: {
+        day: '2026-12-25',
+        counted: false,
+        unit: '°C',
+        start: at(0),
+        end: at(24 * 60),
+        step: 10,
+        moments: [0, 10, 20].map((minute) => ({
+          at: at(minute),
+          value: 20 + minute / 10,
+          low: 20,
+          high: 22,
+        })),
+        since: at(-60),
+      },
+    });
+  });
+  await heating.getByRole('button', { name: 'Woche' }).click();
+  await heating.getByRole('button', { name: 'Tag', exact: true }).click();
+  await expect(heating.getByText('Freitag, 25. Dezember 2026')).toBeVisible();
+  await expect(heating.getByText(/Durchschnitt 21 °C/)).toBeVisible();
+  const choose = heating.getByLabel('Zeitpunkt im Diagramm');
+  await choose.focus();
+  await choose.press('ArrowLeft');
+  await expect(choose).toHaveAttribute('aria-valuetext', '00:10: 21 °C (20 °C bis 22 °C)');
+  await heating.getByText('Als Tabelle').click();
+  await expect(heating.getByRole('row')).toHaveCount(4);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expectNoSidewaysScrolling(page);
+});
+
 test('brings an earlier state back from a file', async ({ page }) => {
   await signIn(page, 'verwaltung/sicherung');
   const create = page.getByRole('region', { name: 'Sicherung herunterladen' });
