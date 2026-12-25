@@ -25,9 +25,9 @@ import { useTask } from '../task';
 import { DeviceForm, EMPTY_DEVICE } from './DeviceForm';
 import { Dialog } from './Dialog';
 import { PictureUpload } from './PictureUpload';
-import { PlanPreview } from './PlanPreview';
 import { PlanStage, type StageHandle } from './PlanStage';
 import { linkTarget, SymbolFace, symbolStyle } from './PlanSymbols';
+import { ScreenPreview } from './ScreenPreview';
 import { SymbolSettings } from './SymbolSettings';
 
 const SAVE_MS = 600;
@@ -248,7 +248,7 @@ export function PlanEditor({ plan, plans, setup, reload }: Props) {
               })
             }
           >
-            {t('editor.preview')}
+            {t('preview.title')}
           </button>
           <button
             type="button"
@@ -462,7 +462,14 @@ export function PlanEditor({ plan, plans, setup, reload }: Props) {
           <ErrorText error={error} />
         </Dialog>
       )}
-      {dialog === 'preview' && <PlanPreview plan={plan} onClose={() => setDialog(null)} />}
+      {dialog === 'preview' && (
+        <ScreenPreview
+          page={`/vorschau/${plan.id}`}
+          withPanels
+          hint={t('editor.previewHint')}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === 'discard' && (
         <Dialog title={t('editor.discard')} onClose={() => setDialog(null)}>
           <p>{t('editor.discardAsk')}</p>

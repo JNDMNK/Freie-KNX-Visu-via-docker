@@ -27,7 +27,7 @@ test('sets up rooms from suggestions and operates them', async ({ page, browser 
   const second = await (await browser.newContext()).newPage();
   await signIn(second, '');
   await page.getByRole('link', { name: 'Zur Ansicht' }).click();
-  await page.getByRole('link', { name: /Küche/ }).click();
+  await page.getByRole('main').getByRole('link', { name: /Küche/ }).click();
   await expect(page.getByRole('heading', { name: 'Küche' })).toBeVisible();
   const light = tile(page, 'Deckenlicht');
   await expect(light).toContainText('Aus');
@@ -38,7 +38,10 @@ test('sets up rooms from suggestions and operates them', async ({ page, browser 
 
   // The dimmer sends when it is released and then shows what the bus reports.
   await page.goto('/#/');
-  await page.getByRole('link', { name: /Wohnzimmer/ }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Wohnzimmer/ })
+    .click();
   await tile(page, 'Stehlampe')
     .getByRole('button', { name: /^Stehlampe(?! schalten)/ })
     .click();

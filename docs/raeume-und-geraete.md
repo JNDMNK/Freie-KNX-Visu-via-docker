@@ -25,4 +25,4 @@ Rollladen und reine Anzeigen. Farben, Heizung und Szenen folgen später.
 - „Vor jedem Befehl nachfragen“ schützt zum Beispiel ein Garagentor vor versehentlichem Antippen.
 - Meldet ein Fensterkontakt „offen“, obwohl das Fenster zu ist, hilft „Meldung umkehren“.
 
-Bis die Rechteverwaltung fertig ist, sehen nur Admins Räume und Geräte.
+Wer welche Räume und Geräte sieht, legst du mit [Ansichten](benutzer-und-ansichten.md) fest.

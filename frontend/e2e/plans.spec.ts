@@ -109,7 +109,10 @@ test('uploads plans, places devices and publishes', async ({ page }) => {
 
 test('operates devices on the map and changes between map and rooms', async ({ page }) => {
   await signIn(page, '');
-  await page.getByRole('link', { name: /^Küche/ }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Küche/ })
+    .click();
   await page.getByRole('link', { name: 'Auf Karte zeigen' }).click();
   const light = page.getByRole('button', { name: /^Deckenlicht: / });
   await expect(light).toHaveAccessibleName('Deckenlicht: Aus');

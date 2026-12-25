@@ -63,6 +63,8 @@ class Subscription:
     access: Access
     session_key: str
     resync: bool = True
+    # Something a right depends on changed: read the rights again before sending anything.
+    recheck: bool = False
     drivers_changed: bool = False
     changed: set[int] = field(default_factory=set)
     wake: asyncio.Event = field(default_factory=asyncio.Event)
@@ -241,6 +243,10 @@ class LiveHub:
             if subscription.session_key == session_key:
                 subscription.ended.set()
 
+    def structure_changed(self) -> None:
+        """Rooms, devices, views or rights changed. Every browser loads them again."""
+        self._resync_all()
+
     def take_messages(self, subscription: Subscription) -> list[dict[str, object]]:
         """Everything this connection may and must know, and nothing else."""
         access = subscription.access
@@ -322,5 +328,5 @@ class LiveHub:
 
     def _resync_all(self) -> None:
         for subscription in self._subscriptions:
-            subscription.resync = True
+            subscription.resync = subscription.recheck = True
             subscription.wake.set()

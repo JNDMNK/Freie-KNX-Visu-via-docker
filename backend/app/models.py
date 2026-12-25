@@ -51,6 +51,9 @@ class User(Base):
     sessions: Mapped[list[Session]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    grants: Mapped[list[ViewGrant]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class Session(Base):
@@ -210,3 +213,78 @@ class FloorPlan(Base):
     # {"symbols": [...]}, checked by `plans.py`. Null: never published.
     draft: Mapped[dict[str, Any]]
     published: Mapped[dict[str, Any] | None]
+
+
+class View(Base):
+    """What a group of users sees: rooms, single devices and floor plans."""
+
+    __tablename__ = "view"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    position: Mapped[int] = mapped_column(default=0)
+    # Presentation only, checked by `api/views.py`. Rights never depend on it.
+    settings: Mapped[dict[str, Any]]
+
+    # Real rows and not ids in a JSON field: SQLite gives a free id to the next new device.
+    spaces: Mapped[list[Space]] = relationship(secondary=lambda: ViewSpace.__table__)
+    plans: Mapped[list[FloorPlan]] = relationship(secondary=lambda: ViewPlan.__table__)
+    devices: Mapped[list[ViewDevice]] = relationship(cascade="all, delete-orphan")
+    grants: Mapped[list[ViewGrant]] = relationship(
+        back_populates="view", cascade="all, delete-orphan"
+    )
+
+
+class ViewSpace(Base):
+    """A room or floor with everything in it, also what is added later."""
+
+    __tablename__ = "view_space"
+
+    view_id: Mapped[int] = mapped_column(
+        ForeignKey("view.id", ondelete="CASCADE"), primary_key=True
+    )
+    space_id: Mapped[int] = mapped_column(
+        ForeignKey("space.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class ViewPlan(Base):
+    __tablename__ = "view_plan"
+
+    view_id: Mapped[int] = mapped_column(
+        ForeignKey("view.id", ondelete="CASCADE"), primary_key=True
+    )
+    plan_id: Mapped[int] = mapped_column(
+        ForeignKey("floor_plan.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class ViewDevice(Base):
+    """An exception: a single device that is shown, or left out although its room is shown."""
+
+    __tablename__ = "view_device"
+
+    view_id: Mapped[int] = mapped_column(
+        ForeignKey("view.id", ondelete="CASCADE"), primary_key=True
+    )
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("device.id", ondelete="CASCADE"), primary_key=True
+    )
+    shown: Mapped[bool]
+
+
+class ViewGrant(Base):
+    """Lets a user see a view, and operate its devices if `operate` is set."""
+
+    __tablename__ = "view_grant"
+
+    view_id: Mapped[int] = mapped_column(
+        ForeignKey("view.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    operate: Mapped[bool]
+
+    view: Mapped[View] = relationship(back_populates="grants")
+    user: Mapped[User] = relationship(back_populates="grants")

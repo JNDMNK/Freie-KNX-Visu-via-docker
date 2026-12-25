@@ -51,7 +51,14 @@
     "views": "Darstellung",
     "map": "Karte",
     "leaveAdmin": "Zur Ansicht",
-    "noSuchRoom": "Diesen Raum gibt es nicht mehr."
+    "noSuchRoom": "Diesen Raum gibt es nicht mehr.",
+    "emptyView": "In dieser Ansicht gibt es noch keine Geräte.",
+    "view": "Ansicht",
+    "everything": "Alles (nur Admins)",
+    "sidebar": "Räume und Pläne",
+    "menu": "Menü",
+    "start": "Start",
+    "more": "Mehr"
   },
   "update": {
     "title": "Version",
@@ -137,7 +144,9 @@
     "raeume": "Räume und Geräte",
     "simulator": "Simulator",
     "system": "System",
-    "grundrisse": "Grundrisse"
+    "grundrisse": "Grundrisse",
+    "ansichten": "Ansichten",
+    "benutzer": "Benutzer"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -414,7 +423,10 @@
     "network": "Der Server ist nicht erreichbar.",
     "unknown": "Das hat nicht geklappt. Bitte versuche es erneut.",
     "image_invalid": "Diese Datei lässt sich nicht als Bild lesen. Möglich sind PNG, JPG, SVG und PDF.",
-    "not_published": "Dieser Grundriss wurde noch nie veröffentlicht."
+    "not_published": "Dieser Grundriss wurde noch nie veröffentlicht.",
+    "username_taken": "Diesen Benutzernamen gibt es schon.",
+    "own_account": "Dein eigenes Konto bleibt Admin und lässt sich nicht löschen.",
+    "wrong_password": "Das bisherige Passwort ist falsch."
   },
   "map": {
     "plans": "Grundrisse",
@@ -457,7 +469,6 @@
     "paste": "Einfügen",
     "remove": "Entfernen",
     "grid": "Raster",
-    "preview": "Vorschau",
     "publish": "Veröffentlichen",
     "discard": "Entwurf verwerfen",
     "discardAsk": "Alle Änderungen seit der letzten Veröffentlichung verwerfen?",
@@ -495,15 +506,6 @@
     "picture": "Bild ersetzen",
     "pictureHint": "Ein neues Bild gilt sofort, auch für Benutzer. Die Symbole behalten ihren Platz.",
     "previewHint": "Die Vorschau zeigt den Entwurf mit dem echten Status. Schalten ist hier gesperrt.",
-    "panelHint": "Das Gira G1 bekommt später eine eigene, einfachere Oberfläche. Die Vorschau zeigt schon das Seitenverhältnis.",
-    "screens": {
-      "pc": "PC",
-      "tablet": "Tablet hoch",
-      "tabletWide": "Tablet quer",
-      "phone": "Handy",
-      "g1": "Gira G1",
-      "g1Small": "Gira G1 (1. Generation)"
-    },
     "panel": {
       "devices": "Geräte",
       "symbol": "Symbol"
@@ -531,5 +533,103 @@
     "star": "Stern",
     "room": "Raum",
     "arrow": "Pfeil"
+  },
+  "more": {
+    "password": "Passwort ändern",
+    "passwordCurrent": "Bisheriges Passwort",
+    "passwordNew": "Neues Passwort",
+    "passwordDone": "Das Passwort ist geändert. Andere Geräte müssen sich neu anmelden.",
+    "kiosk": "Kiosk-Modus",
+    "kioskIntro": "Für ein Tablet an der Wand: Vollbild, der Bildschirm bleibt an, und nach zwei Minuten ohne Berührung erscheint wieder die Startseite.",
+    "kioskInsecure": "Ohne HTTPS kann der Browser den Bildschirm nicht wach halten. Öffne die App über deine Domain oder stelle die Bildschirmzeit am Tablet ein.",
+    "kioskStart": "Kiosk-Modus starten",
+    "kioskEnd": "Kiosk beenden",
+    "install": "App installieren",
+    "installing": {
+      "offered": "KNX-Visu startet dann wie eine App, ohne die Leisten des Browsers.",
+      "manual": "Wähle im Menü des Browsers „App installieren“ oder „Zum Home-Bildschirm“. Auf iPhone und iPad findest du das unter „Teilen“.",
+      "insecure": "Installieren geht nur über HTTPS. Öffne die App dafür über deine Domain."
+    }
+  },
+  "preview": {
+    "title": "Vorschau",
+    "screen": "Bildschirm",
+    "panelHint": "Das Gira G1 bekommt später eine eigene, einfachere Oberfläche. Die Vorschau zeigt schon das Seitenverhältnis.",
+    "screens": {
+      "pc": "PC",
+      "tablet": "Tablet hoch",
+      "tabletWide": "Tablet quer",
+      "phone": "Handy",
+      "g1": "Gira G1",
+      "g1Small": "Gira G1 (1. Generation)"
+    }
+  },
+  "viewSetup": {
+    "title": "Ansichten",
+    "intro": "Eine Ansicht legt fest, welche Räume, Geräte und Grundrisse sichtbar sind. Unter „Benutzer“ gibst du sie frei.",
+    "add": "Ansicht anlegen",
+    "name": "Name der Ansicht",
+    "mode": "Verfügbar",
+    "modes": {
+      "both": "Räume und Karte",
+      "rooms": "Nur Räume",
+      "map": "Nur Karte"
+    },
+    "start": "Erscheint zuerst",
+    "startHint": "Danach merkt sich die App die letzte Wahl des Benutzers.",
+    "spaces": "Räume und Geräte",
+    "spacesHint": "Ein gewählter Bereich gilt mit allem darin, auch für Räume und Geräte, die später dazukommen. Einzelne Geräte kannst du ein- oder ausschließen.",
+    "devices": "{{count}} von {{all}} Geräten",
+    "plans": "Grundrisse",
+    "plansHint": "Ein Grundriss zeigt nur Geräte, die zu dieser Ansicht gehören.",
+    "screens": "Darstellung je Gerät",
+    "screen": {
+      "pc": "PC",
+      "tablet": "Tablet",
+      "phone": "Handy"
+    },
+    "screenStart": "Startseite",
+    "startAsView": "Wie oben festgelegt",
+    "tiles": "Kachelgröße",
+    "tileSizes": {
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß"
+    },
+    "parts": "Auf der Startseite zeigen",
+    "part": {
+      "overview": "Überblick",
+      "favorites": "Favoriten",
+      "rooms": "Räume"
+    },
+    "phoneHint": "Gibt es Favoriten, stehen die Räume auf dem Handy nur unter „Räume“.",
+    "saveAndShow": "Speichern und Vorschau zeigen",
+    "previewHint": "Die Vorschau zeigt die gespeicherte Ansicht mit dem echten Status. Schalten ist hier gesperrt.",
+    "delete": "Ansicht löschen",
+    "deleteAsk": "„{{name}}“ löschen? Benutzer verlieren damit den Zugriff darauf. Räume und Geräte bleiben erhalten."
+  },
+  "users": {
+    "title": "Benutzer",
+    "intro": "Benutzer sehen und bedienen nur die Ansichten, die du ihnen freigibst.",
+    "add": "Benutzer anlegen",
+    "newPassword": "Neues Passwort",
+    "passwordKept": "Leer lassen, um das bisherige zu behalten. Ein neues meldet den Benutzer überall ab.",
+    "role": "Rolle",
+    "roles": {
+      "admin": "Admin",
+      "user": "Benutzer"
+    },
+    "adminHint": "Admins sehen und bedienen alles und dürfen alles einstellen.",
+    "rights": "Freigegebene Ansichten",
+    "right": {
+      "none": "Kein Zugriff",
+      "view": "Nur ansehen",
+      "operate": "Bedienen"
+    },
+    "noView": "Keine Ansicht freigegeben",
+    "noViews": "Es gibt noch keine Ansichten.",
+    "toViews": "Ansicht anlegen",
+    "delete": "Benutzer löschen",
+    "deleteAsk": "„{{name}}“ löschen? Alle Anmeldungen enden sofort."
   }
 }

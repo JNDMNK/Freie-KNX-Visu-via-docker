@@ -186,13 +186,63 @@ export interface AdminPlan extends Plan {
   changed: boolean;
 }
 
+export const SCREENS = ['pc', 'tablet', 'phone'] as const;
+/** The class of a device, which decides about the layout. */
+export type Screen = (typeof SCREENS)[number];
+
+export const PARTS = ['overview', 'favorites', 'rooms'] as const;
+
+export interface ScreenSettings {
+  /** The page to begin with, as in the address: `raum/5`. Null: as set for the whole view. */
+  start: string | null;
+  tiles: 'small' | 'medium' | 'large';
+  /** Parts of the start page that are left out. */
+  hidden: (typeof PARTS)[number][];
+}
+
+export interface ViewSettings extends Record<Screen, ScreenSettings> {
+  mode: 'both' | 'rooms' | 'map';
+  start: 'raeume' | 'karte';
+}
+
+export interface ViewInput {
+  name: string;
+  settings: ViewSettings;
+  /** With everything in them. */
+  spaces: number[];
+  plans: number[];
+  /** Exceptions from the rooms. */
+  devices_shown: number[];
+  devices_left_out: number[];
+}
+
+export interface View extends ViewInput {
+  id: number;
+}
+
+export interface UserInput {
+  username: string;
+  role: 'admin' | 'user';
+  grants: { view_id: number; operate: boolean }[];
+  /** Left out, the old one stays. */
+  password?: string;
+}
+
+export interface User extends UserInput {
+  id: number;
+}
+
+/** One view. Null as `view` means everything, for admins only. */
 export interface Home {
+  view: number | null;
+  views: { id: number; name: string }[];
+  settings: ViewSettings;
   spaces: Space[];
   devices: Device[];
   plans: Plan[];
 }
 
-export interface DeviceSetup extends Omit<Home, 'plans'> {
+export interface DeviceSetup extends Pick<Home, 'spaces' | 'devices'> {
   kinds: Record<
     string,
     { category: string; slots: Record<string, { types: string[]; command: boolean }> }
@@ -267,7 +317,19 @@ export const api = {
     request<{ enabled: boolean }>('PUT', '/admin/simulator', { enabled }),
   simulatorAction: (action: SimulatorAction) =>
     request<void>('POST', '/admin/simulator/action', { action }),
-  home: () => request<Home>('GET', '/home'),
+  changePassword: (current: string, password: string) =>
+    request<void>('PUT', '/password', { current, new: password }),
+  home: (view: number | null) =>
+    request<Home>('GET', view === null ? '/home' : `/home?view=${view}`),
+  users: () => request<User[]>('GET', '/admin/users'),
+  addUser: (input: UserInput) => request<User>('POST', '/admin/users', input),
+  changeUser: (id: number, input: UserInput) => request<User>('PUT', `/admin/users/${id}`, input),
+  deleteUser: (id: number) => request<void>('DELETE', `/admin/users/${id}`),
+  views: () => request<View[]>('GET', '/admin/views'),
+  addView: (input: ViewInput) => request<View>('POST', '/admin/views', input),
+  changeView: (id: number, input: ViewInput) => request<View>('PUT', `/admin/views/${id}`, input),
+  orderViews: (ids: number[]) => request<void>('PUT', '/admin/views/order', { ids }),
+  deleteView: (id: number) => request<void>('DELETE', `/admin/views/${id}`),
   deviceSetup: () => request<DeviceSetup>('GET', '/admin/rooms'),
   addSpace: (input: SpaceInput) => request<Space>('POST', '/admin/spaces', input),
   changeSpace: (id: number, input: SpaceInput) =>

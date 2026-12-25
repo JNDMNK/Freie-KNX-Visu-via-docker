@@ -28,7 +28,7 @@ def _check_session(socket: WebSocket) -> tuple[str, Access] | None:
         return None
     with DbSession(socket.app.state.engine) as db:
         session = find_session(db, token)
-        return (session.token_hash, access_for(session.user)) if session else None
+        return (session.token_hash, access_for(db, session.user)) if session else None
 
 
 class _Connection:
@@ -54,6 +54,10 @@ class _Connection:
     async def push(self) -> None:
         while True:
             await self.subscription.wake.wait()
+            if self.subscription.recheck:
+                self.subscription.recheck = False
+                if not self.recheck():
+                    return
             for message in self.hub.take_messages(self.subscription):
                 await self.send(message)
 

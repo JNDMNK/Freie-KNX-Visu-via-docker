@@ -15,10 +15,27 @@ import { RoomsCard } from './RoomsCard';
 import { SimulatorCard } from './SimulatorCard';
 import { SuggestionsCard } from './SuggestionsCard';
 import { UpdateCard } from './UpdateCard';
+import { UsersCard } from './UsersCard';
+import { ViewsCard } from './ViewsCard';
 
-const TABS = ['knx', 'raeume', 'grundrisse', 'simulator', 'system'] as const;
+const TABS = [
+  'knx',
+  'raeume',
+  'grundrisse',
+  'ansichten',
+  'benutzer',
+  'simulator',
+  'system',
+] as const;
 
-export function AdminPage({ tab = 'knx', item }: { tab?: string; item?: string }) {
+interface Props {
+  tab?: string;
+  item?: string;
+  /** Who is signed in. */
+  username: string;
+}
+
+export function AdminPage({ tab = 'knx', item, username }: Props) {
   const { t } = useTranslation();
   const [imports, setImports] = useState(0);
   return (
@@ -45,6 +62,8 @@ export function AdminPage({ tab = 'knx', item }: { tab?: string; item?: string }
         )}
         {tab === 'raeume' && <RoomSetup />}
         {tab === 'grundrisse' && <PlanSetup id={item} />}
+        {tab === 'ansichten' && <ViewsCard />}
+        {tab === 'benutzer' && <UsersCard username={username} />}
         {tab === 'simulator' && <SimulatorCard />}
         {tab === 'system' && (
           <>

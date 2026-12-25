@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Device, Home } from '../api';
+import type { Device, Home, PARTS } from '../api';
 import { CATEGORIES, type Room, roomsOf, summarize } from '../home';
 import { Icon } from '../icons';
 import { useLive } from '../live';
@@ -12,10 +12,11 @@ interface Props {
   home: Home;
   /** The id of a building or floor to show first. */
   place?: string;
+  parts: readonly (typeof PARTS)[number][];
   isAdmin: boolean;
 }
 
-export function HomePage({ home, place: placeId, isAdmin }: Props) {
+export function HomePage({ home, place: placeId, parts, isAdmin }: Props) {
   const { t } = useTranslation();
   const rooms = roomsOf(home);
   const target = useRef<HTMLElement>(null);
@@ -25,28 +26,32 @@ export function HomePage({ home, place: placeId, isAdmin }: Props) {
   const favorites = home.devices.filter((device) => device.favorite);
   const places = [...new Set(rooms.map((item) => item.place))];
   const wanted = rooms.find((item) => item.path.includes(Number(placeId)))?.place;
+  const isUnset = isAdmin && home.view === null;
   return (
     <main className="home">
-      <Overview devices={home.devices} />
+      {parts.includes('overview') && <Overview devices={home.devices} />}
       {home.devices.length === 0 && (
         <p>
-          {t(isAdmin ? 'home.empty' : 'home.noRights')}{' '}
-          {isAdmin && <a href="#/verwaltung/raeume">{t('home.setUp')}</a>}
+          {t(isUnset ? 'home.empty' : home.view === null ? 'home.noRights' : 'home.emptyView')}{' '}
+          {isUnset && <a href="#/verwaltung/raeume">{t('home.setUp')}</a>}
         </p>
       )}
-      {favorites.length > 0 && <Tiles title={t('home.favorites')} devices={favorites} />}
-      {places.map((place) => (
-        <section key={place} className="group" ref={place === wanted ? target : undefined}>
-          <h2>{place || t(places.length > 1 ? 'home.otherRooms' : 'home.rooms')}</h2>
-          <ul className="tiles">
-            {rooms
-              .filter((item) => item.place === place)
-              .map((item) => (
-                <RoomLink key={item.id} room={item} />
-              ))}
-          </ul>
-        </section>
-      ))}
+      {parts.includes('favorites') && favorites.length > 0 && (
+        <Tiles title={t('home.favorites')} devices={favorites} />
+      )}
+      {parts.includes('rooms') &&
+        places.map((place) => (
+          <section key={place} className="group" ref={place === wanted ? target : undefined}>
+            <h2>{place || t(places.length > 1 ? 'home.otherRooms' : 'home.rooms')}</h2>
+            <ul className="tiles">
+              {rooms
+                .filter((item) => item.place === place)
+                .map((item) => (
+                  <RoomLink key={item.id} room={item} />
+                ))}
+            </ul>
+          </section>
+        ))}
     </main>
   );
 }
