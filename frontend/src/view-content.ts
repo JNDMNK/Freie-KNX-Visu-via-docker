@@ -10,6 +10,7 @@ export const newView = (): ViewInput => ({
     pc: { ...screen, hidden: [] },
     tablet: { ...screen, hidden: [] },
     phone: { ...screen, hidden: [] },
+    panel: { ...screen, hidden: [] },
   },
   spaces: [],
   plans: [],

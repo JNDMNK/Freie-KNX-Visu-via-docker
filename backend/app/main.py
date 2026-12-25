@@ -9,13 +9,14 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from . import update_check
-from .api import admin, auth, home, knx, knx_import, live, plans, rooms, users, views
+from .api import admin, auth, home, knx, knx_import, live, panels, plans, rooms, users, views
 from .config import Settings, load_settings
 from .db import make_engine, migrate
 from .deps import DbDep
 from .driver_setup import start_enabled
 from .live import LiveHub
 from .middleware import guard
+from .panel import pages
 from .panel.routes import PANEL_DIR
 from .panel.routes import router as panel_router
 from .secret_box import load_secret_box
@@ -87,9 +88,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         plans.router,
         users.router,
         views.router,
+        panels.router,
     ):
         app.include_router(router, prefix="/api")
     app.include_router(panel_router, prefix="/panel")
+    app.include_router(pages.router, prefix="/panel")
     app.mount("/panel/static", StaticFiles(directory=PANEL_DIR / "static"))
     app.mount("/assets", StaticFiles(directory=settings.static_dir / "assets", check_dir=False))
 

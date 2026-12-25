@@ -1,0 +1,135 @@
+{%- macro shape(name, class) -%}
+<svg class="{{ class }}" viewBox="0 0 24 24" width="24" height="24"><path d="{{ icons[name] or icons.value }}"/></svg>
+{%- endmacro -%}
+{%- macro icon(name) -%}
+{%- if name ~ 'Active' in icons -%}
+{{ shape(name, 'shape when-off') }}{{ shape(name ~ 'Active', 'shape when-on') }}
+{%- else -%}
+{{ shape(name if name in icons else 'value', 'shape') }}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro tile(device) -%}
+<div class="tile" data-cell="d{{ device.id }}" data-device="{{ device.id }}"{% if device.confirm %} data-confirm="1"{% endif %}>
+<a class="icon" data-tap="1" href="{{ base }}/geraet/{{ device.id }}">{{ icon(device.kind) }}<span class="mark"></span></a>
+<a class="label" href="{{ base }}/geraet/{{ device.id }}"><b>{{ device.name }}</b><span class="value"></span><span class="note"></span></a>
+</div>
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>KNX-Visu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/panel/static/panel.css?v={{ version }}">
+</head>
+<body class="tiles-{{ home.settings.panel.tiles }}" data-key="{{ key }}" data-start="{{ base }}" data-is-start="{{ '1' if is_start else '' }}" data-state="{{ state|tojson|forceescape }}">
+<div id="notice" class="notice" style="display:none"></div>
+{% set has_rooms = home.settings.mode != 'map' %}
+{% if page in ('raum', 'geraet', 'liste', 'meldung') %}
+<div class="bar"><a class="tab back" id="back" href="{{ base }}">&lsaquo; Zur&uuml;ck</a></div>
+{% elif has_rooms and home.plans %}
+<div class="bar">
+<a class="tab{% if page == 'raeume' %} here{% endif %}" href="{{ base }}/raeume">R&auml;ume</a>
+<a class="tab{% if page == 'karte' %} here{% endif %}" href="{{ base }}/karte">Karte</a>
+</div>
+{% endif %}
+<div class="page">
+{% if page == 'raeume' %}
+{% set hidden = home.settings.panel.hidden %}
+{% if 'overview' not in hidden %}
+<div class="chips">
+{% for name in lists %}<a class="chip {{ name }}" data-cell="c-{{ name }}" href="{{ base }}/liste/{{ name }}"><span class="value"></span></a>
+{% endfor %}
+</div>
+{% endif %}
+{% if not home.devices %}<p>In dieser Ansicht gibt es noch keine Ger&auml;te.</p>{% endif %}
+{% if favorites and 'favorites' not in hidden %}
+<h2>Favoriten</h2>
+<div class="tiles">{% for device in favorites %}{{ tile(device) }}{% endfor %}</div>
+{% endif %}
+{% if 'rooms' not in hidden %}
+{% for place, rooms in home.rooms|groupby('place') %}
+<h2>{{ place or 'Räume' }}</h2>
+<div class="tiles">
+{% for room in rooms %}<div class="tile" data-cell="r{{ room.id }}"><a class="icon" href="{{ base }}/raum/{{ room.id }}">{{ icon('room') }}</a><a class="label" href="{{ base }}/raum/{{ room.id }}"><b>{{ room.name }}</b><span class="value"></span></a></div>
+{% endfor %}
+</div>
+{% endfor %}
+{% endif %}
+{% elif page == 'raum' %}
+<h1>{{ room.name }}</h1>
+{% if room.place %}<p class="quiet">{{ room.place }}</p>{% endif %}
+{% if not groups %}<p>In diesem Raum gibt es noch keine Ger&auml;te.</p>{% endif %}
+{% for title, devices in groups %}
+<h2>{{ title }}</h2>
+<div class="tiles">{% for device in devices %}{{ tile(device) }}{% endfor %}</div>
+{% endfor %}
+{% elif page == 'liste' %}
+<h1>{{ title }}</h1>
+{% if not devices %}<p>Gerade keine.</p>{% endif %}
+<div class="tiles">{% for device in devices %}{{ tile(device) }}{% endfor %}</div>
+{% elif page == 'karte' %}
+{% if home.plans|length > 1 %}
+<div class="plans">{% for item, symbols in home.plans %}<a class="plan-link{% if item.id == plan.id %} here{% endif %}" href="{{ base }}/karte/{{ item.id }}">{{ item.name }}</a>{% endfor %}</div>
+{% endif %}
+<div id="stage" class="stage">
+<div id="plan" class="plan">
+<img id="picture" alt="{{ plan.name }}" data-widths="{{ widths|join(',') }}" data-src="{% if key %}/panel/plan/{{ plan.id }}?key={{ key }}&amp;{% else %}{{ base }}/plan/{{ plan.id }}?{% endif %}v={{ plan.image_hash }}&amp;w=">
+{% for symbol in symbols %}
+{% set place = 'left:' ~ symbol.x * 100 ~ '%;top:' ~ symbol.y * 100 ~ '%;width:' ~ symbol.size * 100 ~ '%' %}
+{% set turn = '-webkit-transform:rotate(' ~ symbol.rotation ~ 'deg);transform:rotate(' ~ symbol.rotation ~ 'deg)' %}
+{% set device = home.devices.get(symbol.device_id) %}
+{% set space = home.spaces.get(symbol.space_id) %}
+{% if device %}
+<div class="symbol" style="{{ place }}" data-cell="d{{ device.id }}" data-device="{{ device.id }}" data-short="1"{% if device.confirm %} data-confirm="1"{% endif %}>
+<a class="face" data-tap="1" href="{{ base }}/geraet/{{ device.id }}" title="{{ device.name }}" style="{{ turn }}" data-on="{{ symbol.color_on or '' }}" data-off="{{ symbol.color_off or '' }}">{{ icon(symbol.icon or device.kind) }}</a><span class="mark"></span>
+<div class="caption">{% if symbol.label in ('name', 'both') %}<b>{{ symbol.text or device.name }}</b>{% endif %}{% if symbol.label in ('status', 'both') %}<span class="value"></span>{% endif %}<span class="note"></span></div>
+</div>
+{% elif symbol.plan_id or space %}
+{% set link = base ~ '/karte/' ~ symbol.plan_id if symbol.plan_id else (base ~ '/raeume' if space.kind in containers else base ~ '/raum/' ~ space.id) %}
+{% set names = dict() %}{% for item, _ in home.plans %}{% if item.id == symbol.plan_id %}{% set _ = names.update(name=item.name) %}{% endif %}{% endfor %}
+{% set name = symbol.text or (space.name if space else names.name) %}
+{% if name %}
+<div class="symbol" style="{{ place }}">
+<a class="face link" href="{{ link }}" title="{{ name }}" style="{{ turn }}">{{ icon(symbol.icon or ('arrow' if symbol.plan_id else 'room')) }}</a>
+{% if symbol.label in ('name', 'both') %}<div class="caption"><b>{{ name }}</b></div>{% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endfor %}
+</div>
+</div>
+<div class="zoom"><a class="button" id="smaller" href="#">&minus;</a><a class="button" id="larger" href="#">+</a></div>
+{% elif page == 'geraet' %}
+{% set usable = home.usable[device.id] %}
+<h1>{{ device.name }}</h1>
+<div class="device" data-cell="d{{ device.id }}" data-device="{{ device.id }}"{% if device.confirm %} data-confirm="1"{% endif %}>
+<p class="big"><span class="value"></span> <span class="note"></span></p>
+{% if 'switch' in usable %}
+<div class="buttons two"><a class="button" href="#" data-slot="switch" data-value="true">Ein</a><a class="button" href="#" data-slot="switch" data-value="false">Aus</a></div>
+{% endif %}
+{% if 'move' in usable or 'stop' in usable %}
+<div class="buttons {{ 'three' if 'move' in usable and 'stop' in usable else 'two' }}">
+{% if 'move' in usable %}<a class="button" href="#" data-slot="move" data-value="false">Auf</a>{% endif %}
+{% if 'stop' in usable %}<a class="button" href="#" data-slot="stop" data-value="true">Stopp</a>{% endif %}
+{% if 'move' in usable %}<a class="button" href="#" data-slot="move" data-value="true">Ab</a>{% endif %}
+</div>
+{% endif %}
+{% for slot, title in levels.items() %}
+<div class="level">
+<div class="level-title">{{ title }}<span class="level-value"></span></div>
+<div class="slider" data-slot="{{ slot }}"><div class="fill"></div></div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<p>{{ text or 'Es gibt noch keinen veröffentlichten Grundriss.' }}</p>
+{% endif %}
+</div>
+<div id="question" class="cover" style="display:none"><div class="box">
+<p>Soll der Befehl wirklich ausgef&uuml;hrt werden?</p>
+<div class="buttons two"><a class="button" id="yes" href="#">Ja, ausf&uuml;hren</a><a class="button" id="no" href="#">Abbrechen</a></div>
+</div></div>
+<script src="/panel/static/panel.js?v={{ version }}"></script>
+</body>
+</html>

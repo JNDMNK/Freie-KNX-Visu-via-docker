@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import {
   type AdminPlan,
   api,
+  CLASSES,
   type DeviceSetup,
   PARTS,
-  SCREENS,
-  type Screen,
+  type ScreenClass,
   type ScreenSettings,
   type View,
   type ViewInput,
@@ -29,7 +29,7 @@ export function ViewsCard() {
   const [data, setData] = useState<Data | null>(null);
   const [editing, setEditing] = useState<{ id: number | null; input: ViewInput } | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [preview, setPreview] = useState<{ id: number; screen: Screen } | null>(null);
+  const [preview, setPreview] = useState<{ id: number; screen: ScreenClass } | null>(null);
   const { busy, error, run } = useTask();
 
   const reload = useCallback(async () => {
@@ -58,7 +58,7 @@ export function ViewsCard() {
   }
 
   /** The preview is the real page, so it needs the saved view. */
-  function saveAndShow(screen: Screen) {
+  function saveAndShow(screen: ScreenClass) {
     if (!editing) return;
     void run(async () => {
       const { id, ...input } = await save(editing);
@@ -174,12 +174,12 @@ interface FieldsProps {
   setup: DeviceSetup;
   plans: AdminPlan[];
   busy: boolean;
-  onPreview: (screen: Screen) => void;
+  onPreview: (screen: ScreenClass) => void;
 }
 
 function ViewFields({ input, onChange, setup, plans, busy, onPreview }: FieldsProps) {
   const { t } = useTranslation();
-  const [screen, setScreen] = useState<Screen>('pc');
+  const [screen, setScreen] = useState<ScreenClass>('pc');
   const { settings } = input;
   const set = (change: Partial<ViewSettings>) =>
     onChange({ ...input, settings: { ...settings, ...change } });
@@ -227,7 +227,7 @@ function ViewFields({ input, onChange, setup, plans, busy, onPreview }: FieldsPr
       <fieldset>
         <legend>{t('viewSetup.screens')}</legend>
         <div className="views">
-          {SCREENS.map((name) => (
+          {CLASSES.map((name) => (
             <button
               key={name}
               type="button"
@@ -344,7 +344,7 @@ function Content({
 }
 
 interface ScreenProps extends Pick<FieldsProps, 'input' | 'setup' | 'plans'> {
-  screen: Screen;
+  screen: ScreenClass;
   onChange: (change: Partial<ScreenSettings>) => void;
 }
 

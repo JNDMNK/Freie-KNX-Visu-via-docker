@@ -54,9 +54,15 @@ export default defineConfig({
       use: devices['Desktop Chrome'],
     },
     {
+      name: 'panels',
+      testMatch: 'panels.spec.ts',
+      dependencies: ['views'],
+      use: devices['Desktop Chrome'],
+    },
+    {
       name: 'knx',
       testMatch: 'knx.spec.ts',
-      dependencies: ['views'], // the project it imports adds rooms,
+      dependencies: ['panels'], // the project it imports adds rooms
       use: devices['Desktop Chrome'],
     },
     {

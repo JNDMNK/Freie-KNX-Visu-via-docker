@@ -8,6 +8,7 @@ import { ImportCard } from './ImportCard';
 import { KnxCard } from './KnxCard';
 import { KnxDatapointsCard } from './KnxDatapointsCard';
 import { MonitorCard } from './MonitorCard';
+import { PanelsCard } from './PanelsCard';
 import { PanelTestCard } from './PanelTestCard';
 import { PlanEditor } from './PlanEditor';
 import { PlansCard } from './PlansCard';
@@ -24,6 +25,7 @@ const TABS = [
   'grundrisse',
   'ansichten',
   'benutzer',
+  'panels',
   'simulator',
   'system',
 ] as const;
@@ -65,12 +67,13 @@ export function AdminPage({ tab = 'knx', item, username }: Props) {
         {tab === 'ansichten' && <ViewsCard />}
         {tab === 'benutzer' && <UsersCard username={username} />}
         {tab === 'simulator' && <SimulatorCard />}
-        {tab === 'system' && (
+        {tab === 'panels' && (
           <>
+            <PanelsCard />
             <PanelTestCard />
-            <UpdateCard />
           </>
         )}
+        {tab === 'system' && <UpdateCard />}
       </main>
     </>
   );

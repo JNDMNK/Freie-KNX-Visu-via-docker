@@ -146,7 +146,10 @@ def access_for(db: DbSession, user: User) -> Access:
     """All views of a user together."""
     if user.role == "admin":
         return Access(everything=True)
-    views = views_of(db, user)
+    return access_to(db, views_of(db, user))
+
+
+def access_to(db: DbSession, views: Sequence[tuple[View, bool]]) -> Access:
     if not views:
         return Access()
     house = load_house(db)

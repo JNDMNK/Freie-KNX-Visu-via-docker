@@ -24,7 +24,10 @@ APP_CSP = (
     "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
 )
 # No frame-ancestors: the G1 may show the page inside a frame of the X1.
-PANEL_CSP = "default-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'"
+PANEL_CSP = (
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; "
+    "object-src 'none'; base-uri 'none'"
+)
 
 
 def _refuse(status: int, detail: str) -> Response:
@@ -64,7 +67,7 @@ async def guard(request: Request, call_next: Next) -> Response:
     is_panel = path == "/panel" or path.startswith("/panel/")
     response.headers["Content-Security-Policy"] = PANEL_CSP if is_panel else APP_CSP
     response.headers["X-Content-Type-Options"] = "nosniff"
-    # Panel URLs will carry a secret key, which must never leave in a Referer.
+    # Panel URLs carry a secret key, which must never leave in a Referer.
     response.headers["Referrer-Policy"] = "no-referrer"
     if path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")

@@ -288,3 +288,19 @@ class ViewGrant(Base):
 
     view: Mapped[View] = relationship(back_populates="grants")
     user: Mapped[User] = relationship(back_populates="grants")
+
+
+class Panel(Base):
+    """A wall panel. Whoever knows its address may use its view, without signing in."""
+
+    __tablename__ = "panel"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    view_id: Mapped[int] = mapped_column(ForeignKey("view.id", ondelete="CASCADE"))
+    operate: Mapped[bool]
+    # Only a hash, as for sessions. The address is shown once, when it is made.
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    last_seen_at: Mapped[datetime | None]
+
+    view: Mapped[View] = relationship()

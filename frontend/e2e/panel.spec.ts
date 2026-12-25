@@ -10,7 +10,7 @@ test('panel test page passes and reports to the admin', async ({ page, viewport 
   await expectNoSidewaysScrolling(page);
 
   await page.waitForResponse('**/panel/test/report');
-  await signIn(page, 'verwaltung/system');
+  await signIn(page, 'verwaltung/panels');
   const newest = page.locator('details').first();
   await expect(newest).toContainText('OK: alle Prüfungen bestanden');
   await newest.locator('summary').click();

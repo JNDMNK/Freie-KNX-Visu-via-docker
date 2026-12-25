@@ -6,6 +6,7 @@ so an old value can never look current.
 
 import asyncio
 import logging
+import secrets
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -144,6 +145,8 @@ class LiveHub:
         self._points: dict[int, Point] = {}
         self._readings: dict[int, Reading] = {}
         self._subscriptions: set[Subscription] = set()
+        # Another one means: load rooms, devices and rights again. Differs after a restart.
+        self.revision = secrets.token_hex(8)
 
     async def add_driver(
         self,
@@ -229,6 +232,10 @@ class LiveHub:
         except (DriverError, TimeoutError) as error:
             raise WriteRefused("write_failed") from error
 
+    def look(self, point_id: int) -> tuple[DatapointSpec, Reading] | None:
+        point = self._points.get(point_id)
+        return (point.spec, self._readings[point_id]) if point else None
+
     def subscribe(self, access: Access, session_key: str) -> Subscription:
         subscription = Subscription(access, session_key)
         self._subscriptions.add(subscription)
@@ -257,7 +264,7 @@ class LiveHub:
             messages.append(
                 {
                     "type": "snapshot",
-                    "drivers": self._driver_list(access),
+                    "drivers": self.driver_list(access),
                     "datapoints": [
                         {
                             "id": point.id,
@@ -276,7 +283,7 @@ class LiveHub:
             )
         else:
             if subscription.drivers_changed:
-                messages.append({"type": "drivers", "drivers": self._driver_list(access)})
+                messages.append({"type": "drivers", "drivers": self.driver_list(access)})
             values = [
                 {"id": point_id, **self._reading(point_id)}
                 for point_id in sorted(changed)
@@ -287,7 +294,7 @@ class LiveHub:
         subscription.resync = subscription.drivers_changed = False
         return messages
 
-    def _driver_list(self, access: Access) -> list[dict[str, object]]:
+    def driver_list(self, access: Access) -> list[dict[str, object]]:
         return [
             {
                 "id": run.id,
@@ -327,6 +334,7 @@ class LiveHub:
             subscription.wake.set()
 
     def _resync_all(self) -> None:
+        self.revision = secrets.token_hex(8)
         for subscription in self._subscriptions:
             subscription.resync = subscription.recheck = True
             subscription.wake.set()
