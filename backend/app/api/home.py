@@ -32,6 +32,7 @@ class DeviceOut(BaseModel):
     hidden: bool
     confirm: bool
     inverted: bool
+    number: int | None
     slots: dict[str, int]
 
 
@@ -52,10 +53,12 @@ class ScreenSettings(BaseModel):
 
     # The page to begin with, as in the address of the app. None: as set for the whole view.
     start: str | None = Field(
-        default=None, pattern=r"^(raeume|karte|raum/[0-9]{1,9}|karte/[0-9]{1,9})$"
+        default=None, pattern=r"^(raeume|karte|szenen|raum/[0-9]{1,9}|karte/[0-9]{1,9})$"
     )
     tiles: Literal["small", "medium", "large"] = "medium"
-    hidden: list[Literal["overview", "favorites", "rooms"]] = Field(default=[], max_length=3)
+    hidden: list[Literal["overview", "favorites", "scenes", "rooms"]] = Field(
+        default=[], max_length=4
+    )
 
 
 class ViewSettings(BaseModel):
@@ -98,6 +101,7 @@ def device_out(device: Device, operate: bool = True) -> DeviceOut:
         hidden=device.hidden,
         confirm=device.confirm,
         inverted=device.inverted,
+        number=device.number,
         slots=usable_slots(device, operate),
     )
 

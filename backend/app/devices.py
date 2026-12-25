@@ -6,11 +6,13 @@ The kinds are neutral: nothing here knows group addresses or a certain driver.
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .drivers.base import ValueType
-from .models import Datapoint
+from .drivers.base import Value, ValueType
+from .models import Datapoint, Device
 
 SWITCH, UP_DOWN, TRIGGER = ValueType.SWITCH, ValueType.UP_DOWN, ValueType.TRIGGER
 OPEN_CLOSED, PERCENT, NUMBER = ValueType.OPEN_CLOSED, ValueType.PERCENT, ValueType.NUMBER
+KELVIN, SCENE, MODE = ValueType.KELVIN, ValueType.SCENE, ValueType.MODE
+COLORS = (ValueType.COLOR, ValueType.COLOR_WHITE)
 ON_OFF = (SWITCH, OPEN_CLOSED, UP_DOWN)
 
 
@@ -37,13 +39,33 @@ def _display(category: str, *types: ValueType) -> Kind:
 
 
 KINDS: dict[str, Kind] = {
-    "light": Kind("light", _pair("switch", SWITCH) | _pair("brightness", PERCENT)),
+    "light": Kind(
+        "light",
+        _pair("switch", SWITCH)
+        | _pair("brightness", PERCENT)
+        | _pair("color", *COLORS)
+        | _pair("color_temperature", KELVIN),
+    ),
     "switch": Kind("other", _pair("switch", SWITCH)),
     "blind": Kind(
         "shading",
         {"move": Slot((UP_DOWN, SWITCH), True), "stop": Slot((TRIGGER, SWITCH), True)}
         | _pair("position", PERCENT)
         | _pair("slat", PERCENT),
+    ),
+    # A room with a thermostat: `value` is the measured temperature.
+    "heating": Kind(
+        "climate",
+        {"value": Slot((NUMBER,), False)}
+        | _pair("setpoint", NUMBER)
+        | _pair("mode", MODE)
+        | {"heating_status": Slot((SWITCH, PERCENT), False)},
+    ),
+    # Recalls the scene with the number of the device.
+    "scene": Kind("scene", {"scene": Slot((SCENE,), True)}),
+    # Always sends the same: on, or off for an inverted device.
+    "button": Kind(
+        "scene", {"press": Slot((TRIGGER, *ON_OFF), True), "value": Slot(ON_OFF, False)}
     ),
     "temperature": _display("climate", NUMBER),
     "setpoint": _display("climate", NUMBER),  # a wanted temperature, not a measured one
@@ -54,7 +76,7 @@ KINDS: dict[str, Kind] = {
     "presence": _display("security", *ON_OFF),
     "alarm": _display("security", *ON_OFF),
     "meter": _display("other", NUMBER),
-    "value": _display("other", *ON_OFF, PERCENT, NUMBER, ValueType.TEXT),
+    "value": _display("other", *(kind for kind in ValueType if kind is not TRIGGER)),
 }
 
 
@@ -71,3 +93,12 @@ def check_slots(kind: str, slots: Mapping[str, int], points: Mapping[int, Datapo
         and fits(definition.slots[name], points[point_id])
         for name, point_id in slots.items()
     )
+
+
+def fixed_value(device: Device, slot: str, value_type: str) -> Value | None:
+    """What a scene or a push button sends. None for everything that takes any value."""
+    if slot == "scene":
+        return device.number
+    if slot == "press":
+        return value_type == TRIGGER or not device.inverted
+    return None

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Home, Plan } from '../api';
-import { roomsOf, summarize } from '../home';
+import { roomsOf, scenesOf, summarize } from '../home';
 import { Icon } from '../icons';
 import { useLive } from '../live';
 
@@ -26,6 +26,12 @@ export function Sidebar({ home, page, id, plan }: Props) {
           <a href="#/raeume" aria-current={page === 'raeume' ? 'page' : undefined}>
             <Icon name="star" />
             {t('home.start')}
+          </a>
+        )}
+        {scenesOf(home).length > 0 && (
+          <a href="#/szenen" aria-current={page === 'szenen' ? 'page' : undefined}>
+            <Icon name="scene" />
+            {t('home.scenes')}
           </a>
         )}
         {places.map((place) => (

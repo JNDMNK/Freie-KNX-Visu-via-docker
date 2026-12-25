@@ -223,6 +223,8 @@ class LiveHub:
             checked = check_value(point.spec.value_type, value)
         except ValueError:
             raise WriteRefused("invalid_value") from None
+        if not access.can_send(point_id, checked):
+            raise WriteRefused("not_allowed")
         run = self._runs[point.driver_id]
         if run.driver is None or run.state is not DriverState.CONNECTED:
             raise WriteRefused("not_connected")
@@ -249,6 +251,13 @@ class LiveHub:
         for subscription in self._subscriptions:
             if subscription.session_key == session_key:
                 subscription.ended.set()
+
+    def end_all_sessions(self) -> None:
+        for subscription in self._subscriptions:
+            subscription.recheck = True  # panels have no session and read their view again
+            if subscription.session_key:
+                subscription.ended.set()
+            subscription.wake.set()
 
     def structure_changed(self) -> None:
         """Rooms, devices, views or rights changed. Every browser loads them again."""

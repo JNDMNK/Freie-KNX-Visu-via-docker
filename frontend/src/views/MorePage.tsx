@@ -29,7 +29,7 @@ export function MorePage({ home, screen, isAdmin, onView, onKiosk, onLogout }: P
           )}
           <div className="actions">
             {isAdmin && (
-              <a className="button" href="#/verwaltung/knx">
+              <a className="button" href="#/verwaltung">
                 {t('home.admin')}
               </a>
             )}

@@ -100,6 +100,7 @@ export function SuggestionsCard({
                       hidden: false,
                       confirm: false,
                       inverted: false,
+                      number: null,
                     })),
                   );
                   await reload();

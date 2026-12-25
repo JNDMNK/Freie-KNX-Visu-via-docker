@@ -39,10 +39,20 @@ def backup_database(source: Path, target: Path) -> None:
     partial.replace(target)
 
 
+def alembic_config() -> Config:
+    return Config(str(ALEMBIC_INI))
+
+
+def upgrade(engine: Engine) -> None:
+    config = alembic_config()
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+
+
 def migrate(settings: Settings, engine: Engine) -> Path | None:
     """Bring the schema up to date. Returns the backup made first, if there was data."""
-    config = Config(str(ALEMBIC_INI))
-    head = ScriptDirectory.from_config(config).get_current_head()
+    head = ScriptDirectory.from_config(alembic_config()).get_current_head()
     with engine.connect() as connection:
         current = MigrationContext.configure(connection).get_current_revision()
     if current == head:
@@ -58,7 +68,5 @@ def migrate(settings: Settings, engine: Engine) -> Path | None:
         ]:
             old.unlink()
 
-    with engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
+    upgrade(engine)
     return backup

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { type Home, SCREENS, type Screen } from './api';
+import { scenesOf } from './home';
 
 const PHONE_WIDTH = 640;
 const PHONE_SIDE = 500; // the shorter side, so a phone stays a phone when it is turned
@@ -42,6 +43,7 @@ function exists(home: Home, page: string): boolean {
   if (name === 'karte') {
     return id ? home.plans.some((plan) => String(plan.id) === id) : home.plans.length > 0;
   }
+  if (name === 'szenen') return scenesOf(home).length > 0;
   if (home.settings.mode === 'map') return false;
   return !id || home.spaces.some((space) => String(space.id) === id);
 }

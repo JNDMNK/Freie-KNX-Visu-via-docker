@@ -12,8 +12,11 @@ from sqlalchemy.orm import Session as DbSession
 from . import remote_access, update_check
 from .api import (
     access,
+    activity,
     admin,
     auth,
+    backup,
+    guide,
     home,
     knx,
     knx_import,
@@ -55,9 +58,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        backup = migrate(settings, engine)
-        if backup:
-            log.info("Database migrated, backup kept as %s", backup.name)
+        kept = migrate(settings, engine)
+        if kept:
+            log.info("Database migrated, backup kept as %s", kept.name)
         with DbSession(engine) as db:
             remote_access.apply(app, remote_access.read(db))
         await start_enabled(engine, hub, app.state.secret_box)
@@ -111,6 +114,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         panels.router,
         access.router,
         two_factor.router,
+        activity.router,
+        backup.router,
+        guide.router,
     ):
         app.include_router(router, prefix="/api")
     app.include_router(panel_router, prefix="/panel")

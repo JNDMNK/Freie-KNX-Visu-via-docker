@@ -45,3 +45,8 @@ in das Frontend. `simulator.py` ist ein vollständiges Beispiel.
 | `percent` | 0 bis 100, bei Jalousien 100 = geschlossen |
 | `number` | Zahl, dazu die Einheit am Datenpunkt |
 | `text` | Text bis 200 Zeichen |
+| `color` | Farbe als `#rrggbb` |
+| `color_white` | Farbe mit Weißanteil als `#rrggbbww` |
+| `kelvin` | Farbtemperatur, 1000 bis 20000 |
+| `scene` | Szenennummer 1 bis 64, wie in der ETS |
+| `mode` | `auto`, `comfort`, `standby`, `economy` oder `building_protection` |

@@ -4,6 +4,7 @@ import { answerSlot, point } from './home';
 import { useLive, type Value } from './live';
 
 const ANSWER_MS = 5000;
+const SENT_MS = 3000;
 
 interface Command {
   slot: string;
@@ -13,10 +14,11 @@ interface Command {
 /**
  * Sends commands of one device and follows them until the bus reports back.
  * `pending` marks a command without an answer yet, `silent` one that got none.
+ * `sent` appears for a moment where nothing can answer.
  */
 export function useCommand(device: Device) {
   const { points, write } = useLive();
-  const [phase, setPhase] = useState<'idle' | 'pending' | 'silent'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'pending' | 'silent' | 'sent'>('idle');
   const [waitsFor, setWaitsFor] = useState<{ slot: string; before: string | null } | null>(null);
   const [asking, setAsking] = useState<Command | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -35,6 +37,12 @@ export function useCommand(device: Device) {
     return () => clearTimeout(timer);
   }, [waitsFor, reported]);
 
+  useEffect(() => {
+    if (phase !== 'sent') return;
+    const timer = setTimeout(() => setPhase('idle'), SENT_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
   async function execute({ slot, value }: Command) {
     const id = device.slots[slot];
     if (id === undefined) return;
@@ -47,7 +55,7 @@ export function useCommand(device: Device) {
     );
     try {
       await write(id, value);
-      if (!answer) setPhase('idle');
+      if (!answer) setPhase('sent');
     } catch (caught) {
       setWaitsFor(null);
       setPhase('idle');

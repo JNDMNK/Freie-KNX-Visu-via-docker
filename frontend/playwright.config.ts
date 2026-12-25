@@ -60,9 +60,15 @@ export default defineConfig({
       use: devices['Desktop Chrome'],
     },
     {
+      name: 'features',
+      testMatch: 'features.spec.ts',
+      dependencies: ['panels'],
+      use: devices['Desktop Chrome'],
+    },
+    {
       name: 'security',
       testMatch: 'security.spec.ts',
-      dependencies: ['panels'],
+      dependencies: ['features'],
       use: devices['Desktop Chrome'],
     },
     {

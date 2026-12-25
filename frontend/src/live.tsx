@@ -11,7 +11,20 @@ import { ApiError } from './api';
 
 export type Value = boolean | number | string;
 export type ValueType =
-  'switch' | 'up_down' | 'trigger' | 'open_closed' | 'percent' | 'number' | 'text';
+  | 'switch'
+  | 'up_down'
+  | 'trigger'
+  | 'open_closed'
+  | 'percent'
+  | 'number'
+  | 'text'
+  | 'color'
+  | 'color_white'
+  | 'kelvin'
+  | 'scene'
+  | 'mode';
+
+export const MODES = ['auto', 'comfort', 'standby', 'economy', 'building_protection'] as const;
 
 interface Reading {
   value: Value | null;

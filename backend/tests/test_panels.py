@@ -2,6 +2,7 @@
 
 import io
 import re
+import time
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from starlette.websockets import WebSocketDisconnect
 
+from app.models import Device
 from app.panel.status import number, toggle_of
 
 from .conftest import PROXY_IP, MakeClient
@@ -190,6 +192,65 @@ def test_texts_and_taps() -> None:
         "1.234,5",
         "100",
     ]
-    assert toggle_of({"switch": 1, "brightness": 2}, True) == ("switch", False)
-    assert toggle_of({"position": 1}, False) == ("position", 100)
-    assert toggle_of({"switch": 1}, None) is None
+    light, scene = Device(kind="light"), Device(kind="scene", number=7)
+    assert toggle_of(light, {"switch": 1, "brightness": 2}, True) == ("switch", False)
+    assert toggle_of(light, {"position": 1}, False) == ("position", 100)
+    assert toggle_of(light, {"switch": 1}, None) is None
+    assert toggle_of(scene, {"scene": 1}, None) == ("scene", 7)
+    assert toggle_of(Device(kind="button", inverted=True), {"press": 1}, None) == ("press", False)
+
+
+def test_colors_heating_and_scenes(house: House, make_client: MakeClient) -> None:
+    """Everything that is more than on and off, through the pages and commands of a panel."""
+    points = {
+        point["name"]: point["id"]
+        for point in house.admin.get("/api/admin/rooms").json()["datapoints"]
+    }
+    more: list[dict[str, Any]] = [
+        {
+            "kind": "scene",
+            "name": "Kochen",
+            "number": 2,
+            "slots": {"scene": points["Haus: Szenen"]},
+        },
+        {"kind": "button", "name": "Alles aus", "slots": {"press": points["Haus: Alles aus"]}},
+    ]
+    for item in more:
+        item["space_id"] = house.kitchen
+    scene, button = house.admin.post("/api/admin/devices", json=more).json()
+    key = add_panel(house, house.view(spaces=[house.floor]))["key"]
+    panel = make_client("192.168.1.77", csrf=False)
+    strip = next(device for device in house.devices if device["name"] == "LED Band")
+    heating = house.device(house.living, "heating")
+
+    def wait_for(device: dict[str, Any], part: str, slot: str, value: object) -> None:
+        deadline = time.monotonic() + 5
+        while state(panel, key)["cells"][f"d{device['id']}"][part].get(slot) != value:
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
+
+    base = f"/panel/p/{key}"
+    assert "Warmweiß" in panel.get(f"{base}/geraet/{strip['id']}").text
+    assert command(panel, key, strip["id"], "color", "#0000ff00") is None
+    wait_for(strip, "chosen", "color", "#0000ff00")
+    assert command(panel, key, strip["id"], "color", "#0000ff") == "invalid_value"
+    assert command(panel, key, strip["id"], "color_temperature", 4000) is None
+    wait_for(strip, "levels", "color_temperature", 4000.0)
+
+    assert "Betriebsart" in panel.get(f"{base}/geraet/{heating['id']}").text
+    assert command(panel, key, heating["id"], "mode", "economy") is None
+    wait_for(heating, "chosen", "mode", "economy")
+    wait_for(heating, "levels", "setpoint", 17.5)
+    assert command(panel, key, heating["id"], "setpoint", 20.5) is None
+    wait_for(heating, "levels", "setpoint", 20.5)
+    assert "Soll 20,5 °C" in state(panel, key)["cells"][f"d{heating['id']}"]["text"]
+    assert command(panel, key, heating["id"], "mode", "party") == "invalid_value"
+
+    assert "Kochen" in panel.get(f"{base}/szenen").text
+    assert state(panel, key)["cells"][f"d{scene['id']}"]["toggle"] == ["scene", 2]
+    # The address knows 64 scenes, the panel was given one of them.
+    assert command(panel, key, scene["id"], "scene", 1) == "not_allowed"
+    assert command(panel, key, scene["id"], "scene", 2) is None
+    wait_for(strip, "chosen", "color", "#ffffffff")
+    assert command(panel, key, button["id"], "press", True) is None
+    wait_for(strip, "levels", "brightness", 0.0)

@@ -11,6 +11,7 @@ from typing import Any
 from .base import DatapointSpec, Driver, DriverError, DriverSink, DriverState, Value, ValueType
 
 SWITCH, PERCENT, NUMBER = ValueType.SWITCH, ValueType.PERCENT, ValueType.NUMBER
+COLOR, KELVIN, MODE = ValueType.COLOR_WHITE, ValueType.KELVIN, ValueType.MODE
 
 
 def _command(address: str, name: str, kind: ValueType, unit: str | None = None) -> DatapointSpec:
@@ -25,6 +26,14 @@ def _status(address: str, name: str, kind: ValueType, unit: str | None = None) -
 DATAPOINTS = [
     _command("kitchen/light/switch", "Küche Deckenlicht: Schalten", SWITCH),
     _status("kitchen/light/switch-status", "Küche Deckenlicht: Status", SWITCH),
+    _command("kitchen/strip/switch", "Küche LED-Band: Schalten", SWITCH),
+    _status("kitchen/strip/switch-status", "Küche LED-Band: Status", SWITCH),
+    _command("kitchen/strip/brightness", "Küche LED-Band: Helligkeit", PERCENT, "%"),
+    _status("kitchen/strip/brightness-status", "Küche LED-Band: Helligkeit Status", PERCENT, "%"),
+    _command("kitchen/strip/color", "Küche LED-Band: Farbe", COLOR),
+    _status("kitchen/strip/color-status", "Küche LED-Band: Farbe Status", COLOR),
+    _command("kitchen/strip/white", "Küche LED-Band: Farbtemperatur", KELVIN, "K"),
+    _status("kitchen/strip/white-status", "Küche LED-Band: Farbtemperatur Status", KELVIN, "K"),
     _status("kitchen/window", "Küche Fenster: Status", ValueType.OPEN_CLOSED),
     _command("living/lamp/switch", "Wohnzimmer Stehlampe: Schalten", SWITCH),
     _status("living/lamp/switch-status", "Wohnzimmer Stehlampe: Status", SWITCH),
@@ -42,24 +51,57 @@ DATAPOINTS = [
     _status(
         "living/climate/setpoint-status", "Wohnzimmer Heizung: Solltemperatur Status", NUMBER, "°C"
     ),
+    _command("living/climate/mode", "Wohnzimmer Heizung: Betriebsart", MODE),
+    _status("living/climate/mode-status", "Wohnzimmer Heizung: Betriebsart Status", MODE),
+    _status("living/climate/heating", "Wohnzimmer Heizung: Stellgröße", PERCENT, "%"),
     _status("living/climate/temperature", "Wohnzimmer Heizung: Isttemperatur", NUMBER, "°C"),
     _status("outside/temperature", "Außen: Temperatur", NUMBER, "°C"),
+    _command("house/scene", "Haus: Szenen", ValueType.SCENE),
+    _command("house/all-off", "Haus: Alles aus", ValueType.TRIGGER),
 ]
 
 INITIAL_STATE: dict[str, Value] = {
     "kitchen/light/switch-status": False,
+    "kitchen/strip/switch-status": False,
+    "kitchen/strip/brightness-status": 0.0,
+    "kitchen/strip/color-status": "#ff8c2800",
+    "kitchen/strip/white-status": 2700.0,
     "kitchen/window": False,
     "living/lamp/switch-status": True,
     "living/lamp/brightness-status": 60.0,
     "living/blind/position-status": 30.0,
     "living/blind/slat-status": 50.0,
     "living/climate/setpoint-status": 21.5,
+    "living/climate/mode-status": "comfort",
+    "living/climate/heating": 30.0,
     "living/climate/temperature": 21.2,
     "outside/temperature": 4.0,
 }
 
 BLIND_STEP = 10.0
 MIN_SETPOINT, MAX_SETPOINT = 5.0, 35.0
+SETPOINTS = {
+    "auto": 21.0,
+    "comfort": 21.5,
+    "standby": 19.5,
+    "economy": 17.5,
+    "building_protection": 7.0,
+}
+# What the scenes of the house do: 1 is a movie evening, 2 is for cooking.
+SCENES: dict[Value, dict[str, Value]] = {
+    1: {
+        "kitchen/light/switch": False,
+        "kitchen/strip/switch": False,
+        "living/lamp/brightness": 20.0,
+        "living/blind/position": 100.0,
+    },
+    2: {
+        "kitchen/light/switch": True,
+        "kitchen/strip/color": "#ffffffff",
+        "kitchen/strip/brightness": 100.0,
+    },
+}
+ALL_OFF = ("kitchen/light/switch", "kitchen/strip/switch", "living/lamp/switch")
 
 
 class SimulatorDriver(Driver):
@@ -138,15 +180,29 @@ class SimulatorDriver(Driver):
 
     async def _execute(self, address: str, value: Value) -> None:
         await asyncio.sleep(self._delay)
+        self._act(address, value)
+
+    def _act(self, address: str, value: Value) -> None:
+        device, _, _ = address.rpartition("/")
         match address:
+            case "house/scene":
+                for target, wanted in SCENES.get(value, {}).items():
+                    self._act(target, wanted)
+            case "house/all-off":
+                for target in ALL_OFF:
+                    self._act(target, False)
             case "kitchen/light/switch":
                 self._report("kitchen/light/switch-status", value)
-            case "living/lamp/switch":
-                self._report("living/lamp/switch-status", value)
-                self._report("living/lamp/brightness-status", 100.0 if value else 0.0)
-            case "living/lamp/brightness":
-                self._report("living/lamp/switch-status", float(value) > 0)
-                self._report("living/lamp/brightness-status", value)
+            case "living/lamp/switch" | "kitchen/strip/switch":
+                self._report(f"{device}/switch-status", value)
+                self._report(f"{device}/brightness-status", 100.0 if value else 0.0)
+            case "living/lamp/brightness" | "kitchen/strip/brightness":
+                self._report(f"{device}/switch-status", float(value) > 0)
+                self._report(f"{device}/brightness-status", value)
+            case "kitchen/strip/color" | "kitchen/strip/white":
+                self._report(f"{address}-status", value)
+                if not self._values[f"{device}/switch-status"]:
+                    self._act(f"{device}/switch", True)
             case "living/blind/move":
                 self._move_blind(100.0 if value else 0.0)
             case "living/blind/position":
@@ -158,6 +214,19 @@ class SimulatorDriver(Driver):
             case "living/climate/setpoint":
                 setpoint = min(MAX_SETPOINT, max(MIN_SETPOINT, float(value)))
                 self._report("living/climate/setpoint-status", setpoint)
+                self._heat()
+            case "living/climate/mode":
+                self._report("living/climate/mode-status", value)
+                self._act("living/climate/setpoint", SETPOINTS[str(value)])
+
+    def _heat(self) -> None:
+        """The valve opens with the difference to the wanted temperature."""
+        difference = float(self._values["living/climate/setpoint-status"]) - float(
+            self._values["living/climate/temperature"]
+        )
+        opened = max(0.0, min(100.0, round(difference * 10) * 10.0))
+        if opened != self._values["living/climate/heating"]:
+            self._report("living/climate/heating", opened)
 
     def _stop_blind(self) -> None:
         if self._blind:
@@ -186,5 +255,6 @@ class SimulatorDriver(Driver):
             if abs(setpoint - room) >= 0.1:
                 room += 0.1 if setpoint > room else -0.1
                 self._report("living/climate/temperature", round(room, 1))
+                self._heat()
             outside = 4.0 + 0.1 * abs(tick % 20 - 10)
             self._report("outside/temperature", round(outside, 1))

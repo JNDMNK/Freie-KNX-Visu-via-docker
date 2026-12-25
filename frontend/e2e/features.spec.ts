@@ -1,0 +1,141 @@
+import { expect, type Page, test } from '@playwright/test';
+import { expectNoSidewaysScrolling, password, signIn } from './session';
+
+const tile = (page: Page, name: string) =>
+  page.getByRole('main').getByRole('listitem').filter({ hasText: name }).first();
+
+async function open(page: Page, room: RegExp, device: string) {
+  await page.goto('/#/raeume');
+  await page.getByRole('main').getByRole('link', { name: room }).click();
+  await tile(page, device).locator('.tile-text').click();
+  return page.getByRole('dialog', { name: device });
+}
+
+test('changes colors, and the heating with several taps at once', async ({ page }) => {
+  await signIn(page, '');
+  const strip = await open(page, /Küche/, 'LED Band');
+  await strip.getByRole('button', { name: 'Blau' }).click();
+  await expect(strip.getByRole('button', { name: 'Blau' })).toHaveAttribute('aria-pressed', 'true');
+  const hue = strip.getByLabel('Farbton');
+  await expect(hue).toHaveValue('240');
+  await hue.focus();
+  await hue.press('Home');
+  await expect(strip.getByRole('button', { name: 'Rot' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(strip.getByRole('status')).toHaveText('Ein, 100 %');
+
+  const heating = await open(page, /Wohnzimmer/, 'Heizung');
+  await heating.getByRole('button', { name: 'Nacht' }).click();
+  await expect(heating.getByRole('status')).toContainText('Soll 17,5 °C');
+  const warmer = heating.getByRole('button', { name: 'Wärmer' });
+  for (let tap = 0; tap < 3; tap++) await warmer.click();
+  await expect(heating.getByRole('status')).toContainText('Soll 19 °C');
+});
+
+test('scenes get their own page, and the log knows who started one', async ({ page }) => {
+  await signIn(page, 'verwaltung/raeume');
+  const devices = page.getByRole('region', { name: 'Geräte', exact: true });
+  await devices.getByRole('button', { name: 'Gerät anlegen' }).click();
+  await devices.getByLabel('Name', { exact: true }).fill('Kochen');
+  await devices.getByLabel(/^Art/).selectOption('Szene');
+  await devices.getByLabel(/^Szene(?!nn)/).fill('Haus: Szenen (house/scene)');
+  await devices.getByLabel(/^Szenennummer/).fill('2');
+  await devices.getByRole('button', { name: 'Speichern' }).click();
+  await expect(devices.getByRole('button', { name: 'Kochen Szene' })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/#/');
+  await page
+    .getByRole('navigation', { name: 'Menü' })
+    .getByRole('link', { name: 'Szenen' })
+    .click();
+  await expectNoSidewaysScrolling(page);
+  await page.getByRole('button', { name: 'Kochen starten' }).click();
+  await expect(tile(page, 'Kochen')).toContainText('Befehl gesendet');
+  const strip = await open(page, /Küche/, 'LED Band');
+  await expect(strip.getByRole('button', { name: 'Weiß', exact: true })).toBeVisible();
+  await expect(strip.getByLabel('Weißanteil')).toHaveValue('100');
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#/verwaltung/protokoll');
+  const row = page.getByRole('row').filter({ hasText: 'Kochen' });
+  await expect(row).toContainText('Jan');
+  await expect(row).toContainText('Szene 2');
+  await expect(row).toContainText('Gesendet');
+});
+
+test('brings an earlier state back from a file', async ({ page }) => {
+  await signIn(page, 'verwaltung/sicherung');
+  const create = page.getByRole('region', { name: 'Sicherung herunterladen' });
+  await create.getByLabel(/^Passwort der Sicherungsdatei/).fill('sicher genug');
+  await create.getByLabel('Passwort der Datei wiederholen').fill('sicher genug');
+  await create.getByLabel('Dein Anmeldepasswort').fill(password);
+  const waiting = page.waitForEvent('download');
+  await create.getByRole('button', { name: 'Sicherung erstellen' }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toMatch(/^knx-visu-.*\.knxvisu$/);
+
+  await page.goto('/#/verwaltung/raeume');
+  const rooms = page.getByRole('region', { name: 'Räume', exact: true });
+  await rooms.getByRole('button', { name: 'Raum anlegen' }).click();
+  await rooms.getByLabel('Name').fill('Versehen');
+  await rooms.getByRole('button', { name: 'Speichern' }).click();
+  await expect(rooms.getByRole('button', { name: 'Versehen', exact: true })).toBeVisible();
+
+  await page.goto('/#/verwaltung/sicherung');
+  const restore = page.getByRole('region', { name: 'Wiederherstellen' });
+  await restore.getByLabel('Datei (.knxvisu)').setInputFiles(await download.path());
+  await restore.getByLabel(/^Passwort der Sicherungsdatei/).fill('falsch');
+  await restore.getByLabel('Dein Anmeldepasswort').fill(password);
+  await restore.getByRole('button', { name: 'Wiederherstellen' }).click();
+  await expect(restore.getByRole('alert')).toContainText('Passwort der Datei');
+  await restore.getByLabel(/^Passwort der Sicherungsdatei/).fill('sicher genug');
+  await restore.getByRole('button', { name: 'Wiederherstellen' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+  await signIn(page, 'verwaltung/raeume');
+  await expect(rooms.getByRole('button', { name: 'Küche', exact: true })).toBeVisible();
+  await expect(rooms.getByRole('button', { name: 'Versehen', exact: true })).toHaveCount(0);
+});
+
+test('a wall panel offers scenes, colors and the heating', async ({ page, browser }) => {
+  await signIn(page, '');
+  await expect(page.getByRole('heading', { name: 'Hallo Jan' })).toBeVisible();
+  const headers = { 'X-KNX-Visu': '1' };
+  const { devices } = await (await page.request.get('/api/home')).json();
+  const post = async (path: string, data: object) =>
+    (await page.request.post(`/api/admin/${path}`, { headers, data })).json();
+  const view = await post('views', {
+    name: 'Alles',
+    devices_shown: devices.map((device: { id: number }) => device.id),
+  });
+  const { key } = await post('panels', { name: 'Diele', view_id: view.id, operate: true });
+
+  const context = await browser.newContext({
+    viewport: { width: 480, height: 800 },
+    hasTouch: true,
+  });
+  const panel = await context.newPage();
+  const errors: string[] = [];
+  panel.on('pageerror', (error) => errors.push(error.message));
+  await panel.goto(`/panel/p/${key}/szenen`);
+  const scene = panel.locator('.tile').filter({ hasText: 'Kochen' });
+  await scene.locator('.icon').tap();
+  await expect(scene.locator('.note')).toHaveText('Gesendet');
+  await expectNoSidewaysScrolling(panel);
+
+  const find = (name: string) => devices.find((device: { name: string }) => device.name === name);
+  await panel.goto(`/panel/p/${key}/geraet/${find('LED Band').id}`);
+  await panel.getByText('Blau').tap();
+  await expect(panel.locator('.here')).toHaveText('Blau');
+  await expectNoSidewaysScrolling(panel);
+
+  await panel.goto(`/panel/p/${key}/geraet/${find('Heizung').id}`);
+  await panel.getByText('Komfort').tap();
+  await expect(panel.locator('.setpoint-value')).toHaveText('21,5 °C');
+  for (let tap = 0; tap < 3; tap++) await panel.locator('[data-step="0.5"]').tap();
+  await expect(panel.locator('.setpoint-value')).toHaveText('23 °C');
+  await expect(panel.locator('.big .value')).toContainText('Soll 23 °C');
+  await expect(panel.locator('.here')).toHaveText('Komfort');
+  expect(errors).toEqual([]);
+  await context.close();
+});

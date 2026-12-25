@@ -47,6 +47,20 @@ def project_of(record: ProjectImport | None) -> Project:
     return Project.model_validate(record.project) if record else Project(addresses=[])
 
 
+def address_rooms(project: Project) -> dict[str, list[str]]:
+    """The names of the rooms in which each address is used."""
+    names = {space.id: space.name for space in project.spaces}
+    found: dict[str, set[str]] = {
+        address.address: {names[space] for space in address.spaces if names.get(space)}
+        for address in project.addresses
+    }
+    for function in project.functions:
+        for item in function.addresses:
+            if name := names.get(function.space):
+                found.setdefault(item.address, set()).add(name)
+    return {address: sorted(rooms) for address, rooms in found.items() if rooms}
+
+
 def _codec(address: ProjectAddress | None) -> Codec | None:
     return codec_for(address.dpt) if address and address.dpt else None
 

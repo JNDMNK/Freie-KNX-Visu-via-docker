@@ -25,6 +25,11 @@ export function App() {
     void load();
   }, [load]);
 
+  function begin(next: SessionState) {
+    if (state?.setup_required && next.user) window.location.hash = '#/verwaltung/einrichtung';
+    setState(next);
+  }
+
   async function logout() {
     try {
       await api.logout();
@@ -52,7 +57,7 @@ export function App() {
     );
   } else if (state) {
     const mode = state.setup_required ? 'setup' : 'login';
-    content = <AccountForm key={mode} mode={mode} onDone={setState} />;
+    content = <AccountForm key={mode} mode={mode} onDone={begin} />;
   }
 
   return (

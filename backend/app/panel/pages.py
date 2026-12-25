@@ -28,15 +28,17 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
+from .. import activity
 from ..access import Access, access_to, content_of, load_house, usable_slots
 from ..api.home import ViewSettings
 from ..deps import DbDep, HubDep, require_local
 from ..devices import KINDS
+from ..drivers.base import ValueType
 from ..live import LiveHub, WriteRefused
 from ..models import Device, FloorPlan, Panel, View, utcnow
 from ..network import identify_client, is_same_origin
 from ..security import hash_token
-from .status import CONTAINERS, cells, rooms_of, status_of, summary
+from .status import CONTAINERS, MODES, cells, rooms_of, status_of, summary
 
 PANEL_DIR = Path(__file__).parent
 ICONS: dict[str, str] = json.loads((PANEL_DIR / "icons.json").read_text())
@@ -54,6 +56,7 @@ CATEGORIES = {
     "shading": "Beschattung",
     "climate": "Klima",
     "security": "Sicherheit",
+    "scene": "Szenen und Taster",
     "other": "Sonstiges",
 }
 LISTS = {
@@ -63,7 +66,26 @@ LISTS = {
     "temperatures": "Temperaturen",
     "uncertain": "Ohne sicheren Status",
 }
-LEVEL_NAMES = {"brightness": "Helligkeit", "position": "Position", "slat": "Lamelle"}
+LEVEL_NAMES = {
+    "brightness": "Helligkeit",
+    "position": "Position",
+    "slat": "Lamelle",
+    "color_temperature": "Farbtemperatur",
+}
+
+# The same choice as `frontend/src/color.ts`.
+COLORS = {
+    "Warmweiß": "#ffb46b",
+    "Weiß": "#ffffff",
+    "Rot": "#ff0000",
+    "Orange": "#ff7800",
+    "Gelb": "#ffd200",
+    "Grün": "#00ff00",
+    "Türkis": "#00ffc8",
+    "Blau": "#0000ff",
+    "Violett": "#8c00ff",
+    "Pink": "#ff0096",
+}
 
 router = APIRouter()
 templates = Jinja2Templates(directory=PANEL_DIR / "templates")
@@ -72,11 +94,13 @@ templates = Jinja2Templates(directory=PANEL_DIR / "templates")
 class Home:
     """What one panel shows, read from the database once."""
 
-    def __init__(self, db: DbSession, view: View, operate: bool) -> None:
+    def __init__(self, db: DbSession, view: View, operate: bool, name: str = "") -> None:
+        self.name = name  # of the panel
         self.settings = ViewSettings.model_validate(view.settings)
         self.access: Access = access_to(db, [(view, operate)])
         content = content_of(db, load_house(db), view)
         self.devices = {device.id: device for device in content.devices}
+        self.scenes = [item for item in content.devices if KINDS[item.kind].category == "scene"]
         self.usable = {device.id: usable_slots(device, operate) for device in content.devices}
         has_rooms = self.settings.mode != "map"
         self.spaces = {space.id: space for space in content.spaces if has_rooms}
@@ -96,6 +120,8 @@ class Home:
             name, _, target = (page or "").partition("/")
             if name == "karte" and any(target in ("", str(plan.id)) for plan, _ in self.plans):
                 return [name, target]
+            if name == "szenen" and self.scenes:
+                return [name, ""]
             if name == "raeume" and self.settings.mode != "map":
                 return [name, ""]
             if name == "raum" and target in {str(space_id) for space_id in self.spaces}:
@@ -113,7 +139,7 @@ def find_panel(db: DbSession, key: str) -> Panel | None:
 
 def _load(db: DbSession, key: str) -> Home | None:
     panel = find_panel(db, key)
-    return Home(db, panel.view, panel.operate) if panel else None
+    return Home(db, panel.view, panel.operate, panel.name) if panel else None
 
 
 def render(
@@ -157,6 +183,7 @@ def _page(home: Home, hub: LiveHub, page: str, target: str) -> dict[str, Any] | 
     if page == "raeume" and home.settings.mode != "map":
         return {
             "favorites": [device for device in home.devices.values() if device.favorite],
+            "scenes": home.scenes,
             "lists": LISTS,
             "place": number,
         }
@@ -173,9 +200,23 @@ def _page(home: Home, hub: LiveHub, page: str, target: str) -> dict[str, Any] | 
         plans = {plan.id: (plan, symbols) for plan, symbols in home.plans}
         plan, symbols = plans.get(number or 0, home.plans[0])
         return {"plan": plan, "symbols": symbols}
+    if page == "szenen" and home.scenes:
+        return {"scenes": home.scenes}
     if page == "geraet" and number in home.devices:
         device = home.devices[number]
-        return {"device": device, "levels": _levels(home, device)}
+        usable = home.usable[device.id]
+        color = hub.look(usable["color"]) if "color" in usable else None
+        has_white = color and color[0].value_type is ValueType.COLOR_WHITE
+        colors = {
+            name: ("#000000ff" if name == "Weiß" else f"{value}00") if has_white else value
+            for name, value in COLORS.items()
+        }
+        return {
+            "device": device,
+            "levels": _levels(home, device),
+            "colors": colors,
+            "modes": MODES,
+        }
     if page == "liste" and target in LISTS:
         shown = [(device, status_of(device, hub.look)) for device in home.devices.values()]
         devices = summary(shown, hub.look).get(target, ("", []))[1]
@@ -260,7 +301,7 @@ async def read_state(key: PanelKey, db: DbDep, hub: HubDep) -> dict[str, Any]:
 class Command(BaseModel):
     device: int
     slot: str
-    value: bool | int | float
+    value: bool | int | float | str
 
 
 @router.post("/command", dependencies=[Depends(require_local)])
@@ -271,13 +312,18 @@ async def send_command(
     if home is None:
         raise HTTPException(404, "not_found")
     datapoint = home.usable.get(body.device, {}).get(body.slot)
+    error = None
     try:
         if datapoint is None:
             raise WriteRefused("not_allowed")
         await hub.write(home.access, datapoint, body.value)
     except WriteRefused as refused:
-        return {"error": str(refused)}
-    return {"error": None}
+        error = str(refused)
+    if datapoint is not None:
+        activity.record(
+            db.get_bind().engine, hub, home.name, datapoint, body.value, error, is_panel=True
+        )
+    return {"error": error}
 
 
 @router.websocket("/ws")

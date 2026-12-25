@@ -14,15 +14,40 @@ from ..models import Device, Space
 
 type Look = Callable[[int], tuple[DatapointSpec, Reading] | None]
 
-STATUS_SLOTS = ("switch_status", "brightness_status", "position_status", "value")
+STATUS_SLOTS = (
+    "switch_status",
+    "brightness_status",
+    "color_status",
+    "color_temperature_status",
+    "position_status",
+    "value",
+    "setpoint_status",
+    "mode_status",
+    "heating_status",
+)
 ANSWERS = {
     "switch": ("switch_status", "brightness_status"),
     "brightness": ("brightness_status", "switch_status"),
+    "color": ("color_status",),
+    "color_temperature": ("color_temperature_status",),
+    "setpoint": ("setpoint_status",),
+    "mode": ("mode_status",),
+    "press": ("value",),
     "move": ("position_status",),
     "position": ("position_status",),
     "slat": ("slat_status",),
 }
-LEVELS = ("brightness", "position", "slat")
+LEVELS = ("brightness", "position", "slat", "color_temperature", "setpoint")
+CHOICES = ("color", "mode")
+MODES = {
+    "auto": "Automatik",
+    "comfort": "Komfort",
+    "standby": "Standby",
+    "economy": "Nacht",
+    "building_protection": "Frostschutz",
+}
+BLACK = {"#000000", "#00000000"}
+SENDERS = {"scene": "Szene starten", "button": "Auslösen"}
 CONTACTS = {
     "window": ("Geschlossen", "Offen"),
     "presence": ("Niemand da", "Anwesend"),
@@ -37,10 +62,12 @@ CONTAINERS = ("building", "floor", "buildingpart")
 
 @dataclass
 class Status:
-    state: str  # current, stale, unknown, or none without a status address
+    # current, stale, unknown, none without a status address, ready if there is nothing to report
+    state: str
     text: str
     active: bool | None = None
     levels: dict[str, float] = field(default_factory=dict)
+    chosen: dict[str, str] = field(default_factory=dict)  # the color and the mode
     answers: dict[str, str | None] = field(default_factory=dict)  # when each was last reported
 
 
@@ -55,7 +82,14 @@ def _describe(device: Device, known: dict[str, tuple[DatapointSpec, Value]]) -> 
 
     if device.kind in ("light", "switch"):
         switch, brightness = value("switch_status"), value("brightness_status")
-        active = bool(switch) if switch is not None else float(brightness or 0) > 0
+        if switch is not None:
+            active = bool(switch)
+        elif brightness is not None:
+            active = float(brightness) > 0
+        elif (color := value("color_status")) is not None:
+            active = color not in BLACK
+        else:
+            return f"{number(float(value('color_temperature_status') or 0))} K", False
         text = "Ein" if active else "Aus"
         if active and brightness is not None:
             text += f", {number(float(brightness))} %"
@@ -65,12 +99,24 @@ def _describe(device: Device, known: dict[str, tuple[DatapointSpec, Value]]) -> 
         if position <= 0:
             return "Offen", False
         return ("Geschlossen" if position >= 100 else f"{number(position)} % geschlossen"), True
+    if device.kind == "heating":
+        parts = [
+            f"{number(float(found))} °C" if slot == "value" else f"Soll {number(float(found))} °C"
+            for slot in ("value", "setpoint_status")
+            if (found := value(slot)) is not None
+        ]
+        if not parts and (mode := value("mode_status")) is not None:
+            parts = [MODES[str(mode)]]
+        opened = float(value("heating_status") or 0)
+        return ", ".join(parts) or ("Heizt" if opened else "Heizt nicht"), opened > 0
     spec, reported = known["value"]
     if isinstance(reported, bool):
         if device.kind in CONTACTS:
             active = reported != device.inverted
             return CONTACTS[device.kind][active], active
         return BOOLEANS.get(spec.value_type, ("Aus", "Ein"))[reported], reported
+    if spec.value_type is ValueType.MODE:
+        return MODES[str(reported)], False
     text = reported if isinstance(reported, str) else number(reported)
     return f"{text} {spec.unit or ''}".strip(), False
 
@@ -92,6 +138,13 @@ def status_of(device: Device, look: Look) -> Status:
         spec_and_reading = found.get(f"{slot}_status")
         if spec_and_reading and spec_and_reading[1].state is ReadingState.CURRENT:
             result.levels[slot] = float(spec_and_reading[1].value or 0)
+    for slot in CHOICES:
+        spec_and_reading = found.get(f"{slot}_status")
+        if spec_and_reading and spec_and_reading[1].state is ReadingState.CURRENT:
+            result.chosen[slot] = str(spec_and_reading[1].value)
+    if device.kind in SENDERS and "value" not in slots:
+        result.state, result.text = "ready", SENDERS[device.kind]
+        return result
     if not any(slot in slots for slot in STATUS_SLOTS):
         return result
     known = {
@@ -110,8 +163,14 @@ def status_of(device: Device, look: Look) -> Status:
     return result
 
 
-def toggle_of(slots: dict[str, int], active: bool | None) -> tuple[str, bool | int] | None:
-    """What a tap sends. Nothing while the status is not certain."""
+def toggle_of(
+    device: Device, slots: dict[str, int], active: bool | None
+) -> tuple[str, bool | int] | None:
+    """What a tap sends. Nothing while the status is not certain, if it depends on the status."""
+    if "scene" in slots and device.number:
+        return "scene", device.number
+    if "press" in slots:
+        return "press", not device.inverted
     if active is None:
         return None
     if "switch" in slots:
@@ -144,11 +203,13 @@ def summary(shown: Iterable[Shown], look: Look) -> dict[str, tuple[str, list[Dev
             parts[kinds[device.kind]].append(device)
         if status.state in ("stale", "unknown"):
             parts["uncertain"].append(device)
-        if device.kind == "temperature" and device.space_id and status.state == "current":
+        measures = device.kind in ("temperature", "heating") and device.space_id
+        if measures and status.state == "current":
             for binding in device.bindings:
-                if binding.slot == "value" and (seen := look(binding.datapoint_id)):
+                seen = look(binding.datapoint_id) if binding.slot == "value" else None
+                if seen and seen[1].value is not None:
                     parts["temperatures"].append(device)
-                    degrees.append(float(seen[1].value or 0))
+                    degrees.append(float(seen[1].value))
     low, high = (number(min(degrees)), number(max(degrees))) if degrees else ("", "")
     texts = {
         "alarms": counted(len(parts["alarms"]), "Alarm", "Alarme"),
@@ -202,12 +263,13 @@ def cells(
     shown = {device.id: (device, status_of(device, look)) for device in devices}
     result: dict[str, Cell] = {}
     for device, status in shown.values():
-        next_command = toggle_of(usable[device.id], status.active)
+        next_command = toggle_of(device, usable[device.id], status.active)
         result[f"d{device.id}"] = {
             "text": status.text,
             "state": status.state,
             "active": status.active,
             "levels": status.levels,
+            "chosen": status.chosen,
             "answers": status.answers,
             "toggle": list(next_command) if next_command else None,
         }

@@ -32,7 +32,7 @@ interface FaceProps {
 export function SymbolFace({ symbol, icon, name, status, pending = false }: FaceProps) {
   const { t } = useTranslation();
   const color = status?.active ? symbol.color_on : symbol.color_off;
-  const certain = status?.state === 'current';
+  const certain = status?.state === 'current' || status?.state === 'ready';
   const text = pending ? '…' : certain ? status.text : status ? t(`map.${status.state}`) : '';
   const lines = [
     ['name', 'both'].includes(symbol.label) && (symbol.text || name),

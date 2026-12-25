@@ -35,7 +35,11 @@ und Statusadresse getrennt an. Eine Schaltadresse zeigt keinen Status, weil die 
 meldet. Statusadressen brauchen in der ETS das L-Flag (Lesen) am Aktor, damit die App sie beim Start abfragen
 kann.
 
-Fehlt noch: Farben, Datum und Uhrzeit und relatives Dimmen (3.007).
+Auch Farben (232.600, 251.600), Farbtemperatur (7.600), Szenen (17.001, 18.001) und Betriebsarten der Heizung
+(20.102) funktionieren. Hast du dein Projekt importiert, bevor die App diese Typen kannte, importiere es noch
+einmal. Dann kommen die Adressen dazu.
+
+Nicht unterstützt sind Datum und Uhrzeit und relatives Dimmen (3.007).
 
 ## ETS-Projekt importieren
 

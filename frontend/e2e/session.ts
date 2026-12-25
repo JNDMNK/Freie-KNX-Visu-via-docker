@@ -1,10 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
+export const password = 'ein langer Testsatz';
+
 /** Signs in, usually as the admin from `setup.spec.ts`, and opens a page such as `verwaltung/knx`. */
 export async function signIn(page: Page, path: string, name = 'Jan') {
   await page.goto(`/#/${path}`);
   await page.getByLabel('Benutzername').fill(name);
-  await page.getByLabel('Passwort').fill('ein langer Testsatz');
+  await page.getByLabel('Passwort').fill(password);
   await page.getByRole('button', { name: 'Anmelden' }).click();
 }
 

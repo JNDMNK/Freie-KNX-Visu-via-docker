@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -80,3 +81,40 @@ def test_first_release_upgrades_with_a_backup(settings: Settings) -> None:
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT key FROM setting")) == "probe"
         assert connection.scalar(text("SELECT count(*) FROM datapoint")) == 0
+
+
+def test_new_data_types_arrive_with_the_next_import(settings: Settings) -> None:
+    """Addresses that an older version could not use must not count as deleted by the admin."""
+    settings.data_dir.mkdir()
+    engine = make_engine(settings.database_path)
+    config = Config(str(db_module.ALEMBIC_INI))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0009")
+        connection.execute(
+            text(
+                "INSERT INTO driver_instance (id, type, name, enabled, config)"
+                " VALUES (1, 'knx', 'KNX', 1, '{}')"
+            )
+        )
+        project = '{"addresses": [{"address": "1/1/1", "dpt": "232.600"},'
+        project += ' {"address": "1/1/2", "dpt": "1.001"}]}'
+        connection.execute(
+            text(
+                "INSERT INTO project_import (driver_id, file_name, imported_at, project)"
+                " VALUES (1, 'x', '2026-01-01', :project)"
+            ),
+            {"project": project},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO datapoint (driver_id, address, name, value_type, readable, writable,"
+                " imported, options) VALUES (1, '1/1/3', 'Szene', 'number', 0, 1, 1, :options)"
+            ),
+            {"options": '{"dpt": "17.001"}'},
+        )
+    migrate(settings, engine)
+    with engine.connect() as connection:
+        (stored,) = connection.execute(text("SELECT project FROM project_import")).one()
+        assert [item["dpt"] for item in json.loads(stored)["addresses"]] == [None, "1.001"]
+        assert connection.execute(text("SELECT value_type FROM datapoint")).one() == ("scene",)

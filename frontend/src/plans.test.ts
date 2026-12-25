@@ -55,6 +55,7 @@ test('stays in the same room or on the same floor when the view changes', () => 
           hidden: false,
           confirm: false,
           inverted: false,
+          number: null,
           slots: {},
         },
       ],

@@ -12,12 +12,15 @@ from ..deps import DbDep, announce_change, get_admin
 from ..device_suggestions import match_slots, suggest_devices
 from ..devices import KINDS, check_slots
 from ..driver_setup import find_driver
-from ..knx_import import last_import, project_of
+from ..drivers.base import ValueType
+from ..knx_import import address_rooms, last_import, project_of
 from ..models import Datapoint, Device, DeviceBinding, DriverInstance, FloorPlan, Space, View
 from ..plans import drop_symbols
 from .home import DeviceOut, SpaceOut, device_out, space_out
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(get_admin), Depends(announce_change)])
+
+NEEDED = {"scene": "scene", "button": "press"}
 
 type Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -37,6 +40,7 @@ class DeviceIn(BaseModel):
     hidden: bool = False
     confirm: bool = False
     inverted: bool = False
+    number: int | None = Field(default=None, ge=1, le=64)
     slots: dict[str, int]
     source_id: str | None = Field(default=None, max_length=100)
 
@@ -58,6 +62,7 @@ class DatapointChoice(BaseModel):
     value_type: str
     readable: bool
     writable: bool
+    rooms: list[str] = []  # where the ETS project uses the address
 
 
 class DeviceSetup(BaseModel):
@@ -102,6 +107,8 @@ def _next_position(db: DbSession, model: type[Space] | type[Device]) -> int:
 
 @router.get("/rooms")
 def read_setup(db: DbDep) -> DeviceSetup:
+    knx = find_driver(db, "knx")
+    rooms = address_rooms(project_of(last_import(db, knx) if knx else None))
     return DeviceSetup(
         kinds={
             name: KindOut(
@@ -116,7 +123,15 @@ def read_setup(db: DbDep) -> DeviceSetup:
         spaces=[space_out(space) for space in _spaces(db)],
         devices=[device_out(device) for device in _devices(db)],
         datapoints=[
-            DatapointChoice.model_validate(point, from_attributes=True)
+            DatapointChoice(
+                id=point.id,
+                name=point.name,
+                address=point.address,
+                value_type=point.value_type,
+                readable=point.readable,
+                writable=point.writable,
+                rooms=rooms.get(point.address, []) if knx and point.driver_id == knx.id else [],
+            )
             for point in db.scalars(select(Datapoint).order_by(Datapoint.name))
         ],
     )
@@ -189,12 +204,17 @@ def _fill_device(db: DbSession, device: Device, body: DeviceIn) -> None:
         raise HTTPException(422, "device_invalid")
     if body.space_id is not None and db.get(Space, body.space_id) is None:
         raise HTTPException(422, "space_invalid")
+    if (body.kind == "scene") != (body.number is not None):
+        raise HTTPException(422, "device_invalid")
     chosen = select(Datapoint).where(Datapoint.id.in_(body.slots.values()))
     points = {point.id: point for point in db.scalars(chosen)}
-    if not check_slots(body.kind, body.slots, points):
+    needed = NEEDED.get(body.kind)
+    if not check_slots(body.kind, body.slots, points) or (needed and needed not in body.slots):
         raise HTTPException(422, "device_invalid")
-    for name in ("kind", "name", "space_id", "favorite", "hidden", "confirm", "inverted"):
+    for name in ("kind", "name", "space_id", "favorite", "hidden", "confirm", "inverted", "number"):
         setattr(device, name, getattr(body, name))
+    if body.kind == "button" and points[body.slots["press"]].value_type == ValueType.TRIGGER:
+        device.inverted = False  # there is only one thing to send
     old = {binding.slot: binding for binding in device.bindings}
     bindings = []
     for slot, point_id in body.slots.items():

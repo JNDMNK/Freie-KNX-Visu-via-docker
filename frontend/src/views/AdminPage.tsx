@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type AdminPlan, api, type DeviceSetup } from '../api';
 import { ErrorText } from '../errors';
 import { useTask } from '../task';
 import { AccessCard } from './AccessCard';
+import { ActivityCard } from './ActivityCard';
+import { CreateBackupCard, RestoreCard } from './BackupCard';
 import { DevicesCard } from './DevicesCard';
+import { GuideBar, GuideCard, useGuide } from './GuideCard';
 import { ImportCard } from './ImportCard';
 import { KnxCard } from './KnxCard';
 import { KnxDatapointsCard } from './KnxDatapointsCard';
@@ -21,6 +24,7 @@ import { UsersCard } from './UsersCard';
 import { ViewsCard } from './ViewsCard';
 
 const TABS = [
+  'einrichtung',
   'knx',
   'raeume',
   'grundrisse',
@@ -28,6 +32,8 @@ const TABS = [
   'benutzer',
   'panels',
   'zugriff',
+  'protokoll',
+  'sicherung',
   'simulator',
   'system',
 ] as const;
@@ -37,14 +43,26 @@ interface Props {
   item?: string;
   /** Who is signed in. */
   username: string;
+  /** After a restore everybody has to sign in again. */
+  onSignedOut: () => void;
 }
 
-export function AdminPage({ tab = 'knx', item, username }: Props) {
+export function AdminPage({ tab = 'einrichtung', item, username, onSignedOut }: Props) {
   const { t } = useTranslation();
   const [imports, setImports] = useState(0);
+  const { guide, reload } = useGuide(tab);
+  const tabs = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a phone shows only a part of the tabs
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-current]')?.scrollIntoView({
+      block: 'nearest',
+      inline: 'center',
+    });
+  }, [tab]);
   return (
     <>
-      <nav aria-label={t('tabs.label')}>
+      {/* The plan editor needs the height, so its tabs stay in one row. */}
+      <nav ref={tabs} className={item ? undefined : 'tabs'} aria-label={t('tabs.label')}>
         {TABS.map((name) => (
           <a
             key={name}
@@ -55,7 +73,16 @@ export function AdminPage({ tab = 'knx', item, username }: Props) {
           </a>
         ))}
       </nav>
+      {guide?.active && tab !== 'einrichtung' && <GuideBar guide={guide} />}
       <main className="cards">
+        {tab === 'einrichtung' && guide && <GuideCard guide={guide} reload={reload} />}
+        {tab === 'protokoll' && <ActivityCard />}
+        {tab === 'sicherung' && (
+          <>
+            <CreateBackupCard />
+            <RestoreCard onSignedOut={onSignedOut} />
+          </>
+        )}
         {tab === 'knx' && (
           <>
             <KnxCard />

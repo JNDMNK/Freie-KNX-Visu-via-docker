@@ -19,6 +19,7 @@ class SecretsUnreadable(Exception):
 
 class SecretBox:
     def __init__(self, key: str) -> None:
+        self.key = key  # goes nowhere but into an encrypted backup
         self._fernet = Fernet(base64.urlsafe_b64encode(hashlib.sha256(key.encode()).digest()))
 
     def seal(self, secrets: dict[str, Any]) -> str:

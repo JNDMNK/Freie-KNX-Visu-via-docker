@@ -64,7 +64,9 @@ test('uploads plans, places devices and publishes', async ({ page }) => {
   const plan = page.locator('.plan');
   const editor = page.getByRole('region', { name: 'Erdgeschoss' });
   await drag(page, editor.getByRole('button', { name: /^Deckenlicht/ }), plan, 0.25, 0.4);
+  await editor.getByRole('searchbox').fill('Jalousie');
   await drag(page, editor.getByRole('button', { name: /^Jalousie/ }), plan, 0.75, 0.4);
+  await editor.getByRole('searchbox').fill('');
   const light = plan.getByRole('button', { name: 'Deckenlicht' });
   await expect(light).toBeVisible();
   await expect(plan.getByRole('button')).toHaveCount(2);

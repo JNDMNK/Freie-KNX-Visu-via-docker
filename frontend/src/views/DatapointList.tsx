@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../errors';
-import { formatNumber } from '../i18n';
-import { type Datapoint, useLive, type Value, type ValueType } from '../live';
+import { formatValue } from '../i18n';
+import { type Datapoint, MODES, useLive, type Value, type ValueType } from '../live';
 
 /** Raw view of all datapoints. Rooms and tiles with proper controls build on devices later. */
 export function DatapointList({ datapoints }: { datapoints: Datapoint[] }) {
@@ -19,18 +19,10 @@ export function DatapointList({ datapoints }: { datapoints: Datapoint[] }) {
   );
 }
 
-function useValueText(point: Datapoint): string {
-  const { t } = useTranslation();
-  const { value, unit, value_type } = point;
-  if (typeof value === 'boolean') return t(`value.${value_type}.${value}`);
-  if (typeof value === 'number') return `${formatNumber(value)} ${unit ?? ''}`.trim();
-  return value ?? '';
-}
-
 export function Status({ point }: { point: Datapoint }) {
   const { t } = useTranslation();
   const { online } = useLive();
-  const value = useValueText(point);
+  const value = formatValue(point.value, point.value_type, point.unit);
   if (point.state === 'unknown') {
     return <span className="reading uncertain">{t('live.unknown')}</span>;
   }
@@ -45,6 +37,12 @@ const BUTTONS: Partial<Record<ValueType, boolean[]>> = {
   up_down: [false, true],
   open_closed: [true, false],
   trigger: [true],
+};
+const TEXTS: ValueType[] = ['text', 'color', 'color_white', 'mode'];
+const LIMITS: Partial<Record<ValueType, [number, number]>> = {
+  percent: [0, 100],
+  kelvin: [1000, 20_000],
+  scene: [1, 64],
 };
 
 export function Command({ point }: { point: Datapoint }) {
@@ -68,9 +66,11 @@ export function Command({ point }: { point: Datapoint }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void send(point.value_type === 'text' ? draft : Number(draft));
+    void send(isText ? draft : Number(draft));
   }
 
+  const isText = TEXTS.includes(point.value_type);
+  const [low, high] = LIMITS[point.value_type] ?? [];
   const buttons = BUTTONS[point.value_type];
   return (
     <div className="command">
@@ -92,14 +92,25 @@ export function Command({ point }: { point: Datapoint }) {
         <form className="actions" onSubmit={submit}>
           <input
             aria-labelledby={`point-${point.id}`}
-            type={point.value_type === 'text' ? 'text' : 'number'}
-            min={point.value_type === 'percent' ? 0 : undefined}
-            max={point.value_type === 'percent' ? 100 : undefined}
+            type={isText ? 'text' : 'number'}
+            list={point.value_type === 'mode' ? 'modes' : undefined}
+            placeholder={point.value_type.startsWith('color') ? '#ff8000' : undefined}
+            min={low}
+            max={high}
             step="any"
             required
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
+          {point.value_type === 'mode' && (
+            <datalist id="modes">
+              {MODES.map((mode) => (
+                <option key={mode} value={mode}>
+                  {t(`mode.${mode}`)}
+                </option>
+              ))}
+            </datalist>
+          )}
           <span>{point.unit}</span>
           <button type="submit" disabled={progress === 'sending'}>
             {t('command.send')}

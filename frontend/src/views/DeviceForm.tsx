@@ -11,8 +11,10 @@ export const EMPTY_DEVICE: DeviceInput = {
   hidden: false,
   confirm: false,
   inverted: false,
+  number: null,
   slots: {},
 };
+const REQUIRED = ['scene', 'press'];
 const CONTACTS = ['window', 'presence', 'alarm'];
 
 interface FormProps {
@@ -43,6 +45,9 @@ export function DeviceForm({ setup, initial, busy, onSave, onCancel, onDelete }:
     ([slot]) => slot in allowedSlots && !(slot in form.slots),
   );
 
+  // Only an ordinary on/off address can also take an off. A trigger knows just one thing.
+  const pressType = setup.datapoints.find((item) => item.id === form.slots.press)?.value_type;
+
   function submit(event: FormEvent) {
     event.preventDefault();
     onSave(form);
@@ -54,8 +59,24 @@ export function DeviceForm({ setup, initial, busy, onSave, onCancel, onDelete }:
     ...(Object.values(setup.kinds[form.kind]?.slots ?? {}).some((slot) => slot.command)
       ? ['confirm']
       : []),
-    ...(CONTACTS.includes(form.kind) ? ['inverted'] : []),
+    ...(CONTACTS.includes(form.kind) || (pressType && pressType !== 'trigger') ? ['inverted'] : []),
   ] as ('favorite' | 'hidden' | 'confirm' | 'inverted')[];
+
+  const slots = Object.keys(allowedSlots);
+  const isExtra = (slot: string) => slot.startsWith('color');
+  const [showsExtras] = useState(() => Object.keys(initial.slots).some(isExtra));
+  const fields = (names: string[]) =>
+    names.map((slot) => (
+      <SlotField
+        key={`${form.kind}-${slot}`}
+        setup={setup}
+        kind={form.kind}
+        slot={slot}
+        chosen={form.slots[slot]}
+        required={REQUIRED.includes(slot)}
+        onChoose={(id) => choose(slot, id)}
+      />
+    ));
 
   return (
     <form className="fields" onSubmit={submit}>
@@ -78,7 +99,8 @@ export function DeviceForm({ setup, initial, busy, onSave, onCancel, onDelete }:
             const slots = Object.fromEntries(
               Object.entries(form.slots).filter(([slot]) => slot in allowed),
             );
-            setForm({ ...form, kind, slots });
+            const number = kind === 'scene' ? (form.number ?? 1) : null;
+            setForm({ ...form, kind, slots, number, inverted: false });
           }}
         >
           {Object.keys(setup.kinds).map((kind) => (
@@ -97,16 +119,27 @@ export function DeviceForm({ setup, initial, busy, onSave, onCancel, onDelete }:
           <SpaceOptions spaces={setup.spaces} none={t('home.noRoom')} />
         </select>
       </label>
-      {Object.keys(setup.kinds[form.kind]?.slots ?? {}).map((slot) => (
-        <SlotField
-          key={`${form.kind}-${slot}`}
-          setup={setup}
-          kind={form.kind}
-          slot={slot}
-          chosen={form.slots[slot]}
-          onChoose={(id) => choose(slot, id)}
-        />
-      ))}
+      {fields(slots.filter((slot) => !isExtra(slot)))}
+      {form.kind === 'scene' && (
+        <label>
+          {t('devices.number')}
+          <input
+            type="number"
+            required
+            min={1}
+            max={64}
+            value={form.number ?? ''}
+            onChange={(event) => setForm({ ...form, number: Number(event.target.value) || null })}
+          />
+          <span className="hint">{t('devices.numberHint')}</span>
+        </label>
+      )}
+      {slots.some(isExtra) && (
+        <details open={showsExtras}>
+          <summary>{t('devices.color')}</summary>
+          <div className="fields">{fields(slots.filter(isExtra))}</div>
+        </details>
+      )}
       {matching.length > 0 && (
         <div className="notice">
           <p>{t('devices.matching')}</p>
@@ -139,7 +172,9 @@ export function DeviceForm({ setup, initial, busy, onSave, onCancel, onDelete }:
             checked={form[flag]}
             onChange={(event) => setForm({ ...form, [flag]: event.target.checked })}
           />
-          {t(`devices.${flag}`)}
+          {t(
+            flag === 'inverted' && form.kind === 'button' ? 'devices.sendsOff' : `devices.${flag}`,
+          )}
         </label>
       ))}
       <div className="actions">
@@ -164,11 +199,12 @@ interface SlotProps {
   kind: string;
   slot: string;
   chosen: number | undefined;
+  required: boolean;
   onChoose: (id: number | undefined) => void;
 }
 
-/** Search by name or address; offers only datapoints that fit. */
-function SlotField({ setup, kind, slot, chosen, onChoose }: SlotProps) {
+/** Search by name, address or room; offers only datapoints that fit. */
+function SlotField({ setup, kind, slot, chosen, required, onChoose }: SlotProps) {
   const { t } = useTranslation();
   const definition = setup.kinds[kind]?.slots[slot];
   const choices = setup.datapoints.filter(
@@ -176,7 +212,8 @@ function SlotField({ setup, kind, slot, chosen, onChoose }: SlotProps) {
       definition?.types.includes(point.value_type) &&
       (definition.command ? point.writable : point.readable),
   );
-  const label = (point: { name: string; address: string }) => `${point.name} (${point.address})`;
+  const label = (point: DeviceSetup['datapoints'][number]) =>
+    [`${point.name} (${point.address})`, ...point.rooms].join(', ');
   const current = choices.find((point) => point.id === chosen);
   const [text, setText] = useState(current ? label(current) : '');
   const listId = `choices-${slot}`;
@@ -190,6 +227,7 @@ function SlotField({ setup, kind, slot, chosen, onChoose }: SlotProps) {
       {t(`slot.${slot}`)}
       <input
         list={listId}
+        required={required}
         value={text}
         placeholder={t('devices.search')}
         ref={(input) => {

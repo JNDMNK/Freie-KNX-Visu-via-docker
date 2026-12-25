@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type KnxTelegram } from '../api';
 import { ErrorText } from '../errors';
-import { formatNumber, formatTime } from '../i18n';
+import { formatTime, formatValue } from '../i18n';
 
 const REFRESH_MS = 1000;
 const KEPT = 200;
@@ -50,8 +50,7 @@ export function MonitorCard() {
 
   function valueText({ value, unit }: KnxTelegram): string {
     if (typeof value === 'boolean') return value ? '1' : '0';
-    if (typeof value === 'number') return `${formatNumber(value)} ${unit ?? ''}`.trim();
-    return value ?? '';
+    return formatValue(value, 'number', unit);
   }
 
   return (
