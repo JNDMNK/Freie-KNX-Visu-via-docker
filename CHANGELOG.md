@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.3.0...v0.4.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add two-factor sign-in and guided remote access ([#14](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/14)) ([8e75785](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/8e757850b24ce57a193f9a145b303a57c0a4720e))
+
 ## [0.3.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.2.0...v0.3.0) (2026-12-25)
 
 
