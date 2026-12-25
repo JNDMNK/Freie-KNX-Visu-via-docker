@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.1.0...v0.2.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add users, views and layouts for every screen ([#10](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/10)) ([c0c0ca8](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/c0c0ca88716e98af3393f63bcf98c6e7f4dae637))
+
 ## [0.1.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.0.1...v0.1.0) (2026-12-25)
 
 
