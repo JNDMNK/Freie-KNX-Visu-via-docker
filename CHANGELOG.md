@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.4.0...v0.5.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add colors, heating, scenes, backups and the activity log ([#15](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/15)) ([ae439f3](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/ae439f300bd4649b3858be761051eac523eb069c))
+
 ## [0.4.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.3.0...v0.4.0) (2026-12-25)
 
 
