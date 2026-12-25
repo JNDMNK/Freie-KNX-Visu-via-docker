@@ -1033,5 +1033,27 @@
     "today": "Sonne heute: Aufgang {{sunrise}} Uhr, Untergang {{sunset}} Uhr",
     "noSun": "Heute geht die Sonne dort nicht auf oder nicht unter.",
     "saved": "Gespeichert."
+  },
+  "history": {
+    "title": "Verlauf",
+    "day": "Tag",
+    "week": "Woche",
+    "year": "Jahr",
+    "back": "Zurück",
+    "forward": "Weiter",
+    "none": "Noch keine Werte. Die ersten erscheinen etwa zehn Minuten, nachdem das Gerät etwas gemeldet hat.",
+    "empty": "Für diesen Zeitraum gibt es keine Werte.",
+    "total": "Zusammen {{value}}",
+    "range": "Niedrigster {{low}}, höchster {{high}}, Durchschnitt {{average}}",
+    "between": "{{value}} ({{low}} bis {{high}})",
+    "legend": "Linie: Durchschnitt. Fläche: vom niedrigsten bis zum höchsten Wert.",
+    "choose": "Zeitpunkt im Diagramm",
+    "table": "Als Tabelle",
+    "time": "Zeit",
+    "used": "Verbrauch",
+    "average": "Durchschnitt",
+    "low": "Niedrigster",
+    "high": "Höchster",
+    "weekRange": "{{first}} bis {{last}}"
   }
 }

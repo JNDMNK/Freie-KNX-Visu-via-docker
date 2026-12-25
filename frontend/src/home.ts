@@ -168,7 +168,9 @@ export function summarize(devices: Device[], points: Points, online: boolean): S
       statusOf(device, points, online).state === 'current',
   );
   const degrees = temperatures.map((device) => Number(point(device, 'value', points)?.value));
-  const [low, high] = [Math.min(...degrees), Math.max(...degrees)].map(formatNumber);
+  const [low, high] = [Math.min(...degrees), Math.max(...degrees)].map((value) =>
+    formatNumber(value),
+  );
   return {
     lights: devices.filter((device) => device.kind === 'light' && isActive(device)),
     windows: devices.filter((device) => device.kind === 'window' && isActive(device)),

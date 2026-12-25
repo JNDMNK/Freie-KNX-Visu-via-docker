@@ -17,6 +17,7 @@ from .api import (
     auth,
     backup,
     guide,
+    history,
     home,
     knx,
     knx_import,
@@ -33,6 +34,7 @@ from .config import Settings, load_settings
 from .db import make_engine, migrate
 from .deps import DbDep
 from .driver_setup import start_enabled
+from .history import Recorder
 from .live import LiveHub
 from .middleware import guard
 from .panel import pages
@@ -66,7 +68,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with DbSession(engine) as db:
             remote_access.apply(app, remote_access.read(db))
         await start_enabled(engine, hub, app.state.secret_box)
-        tasks = [asyncio.create_task(Scheduler(engine, hub).run_forever())]
+        recorder = Recorder(engine, hub)
+        tasks = [
+            asyncio.create_task(Scheduler(engine, hub).run_forever()),
+            asyncio.create_task(recorder.run_forever()),
+        ]
         if settings.update_check_loop:
             tasks.append(asyncio.create_task(update_check.run_forever(engine)))
         yield
@@ -74,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        recorder.save()
         await hub.stop()
         engine.dispose()
 
@@ -107,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         knx_import.router,
         live.router,
         home.router,
+        history.router,
         rooms.router,
         schedules.router,
         plans.router,

@@ -4,8 +4,8 @@ Freie, selbst gehostete Visualisierung für KNX. Sie läuft als einzelner Docker
 auf Unraid, und wird komplett im Browser eingerichtet.
 
 > **Stand:** Alle geplanten Funktionen sind da: KNX-Verbindung, Import aus der ETS, Räume und Grundrisse, Licht mit
-> Farbe, Jalousien, Heizung, Szenen, Zeitschaltuhren, Benutzer mit eigenen Ansichten, Zugriff von außen und
-> Sicherung. Bis Version 1.0.0 folgt die Erprobung an echten Anlagen. Der Panel-Modus für das Gira G1 ist noch
+> Farbe, Jalousien, Heizung, Szenen, Zeitschaltuhren, Verlauf mit Diagrammen, Benutzer mit eigenen Ansichten,
+> Zugriff von außen und Sicherung. Bis Version 1.0.0 folgt die Erprobung an echten Anlagen. Der Panel-Modus für das Gira G1 ist noch
 > nicht auf einem echten Gerät geprüft.
 
 ## Starten
@@ -52,6 +52,7 @@ Alternativ liegt eine [docker-compose.yml](docker-compose.yml) bei.
 - [Räume und Geräte](docs/raeume-und-geraete.md)
 - [Grundrisse](docs/grundrisse.md)
 - [Zeitschaltuhren](docs/zeitschaltuhren.md)
+- [Verlauf und Diagramme](docs/verlauf.md)
 - [Benutzer, Ansichten, App und Kiosk-Modus](docs/benutzer-und-ansichten.md)
 - [Gira G1 und andere Wandpanels](docs/gira-g1.md)
 - [Zugriff von außen und Zwei-Faktor-Anmeldung](docs/zugriff-von-aussen.md)

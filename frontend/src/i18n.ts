@@ -40,6 +40,11 @@ export function formatTime(value: string): string {
   return new Date(value).toLocaleTimeString(i18next.language, { timeZone });
 }
 
+/** Any parts of a moment in the time of the house. */
+export function formatDay(value: string, options: Intl.DateTimeFormatOptions): string {
+  return new Date(value).toLocaleString(i18next.language, { ...options, timeZone });
+}
+
 /** Hours and minutes. */
 export function formatClock(value: string): string {
   return new Date(value).toLocaleTimeString(i18next.language, { timeStyle: 'short', timeZone });
@@ -58,6 +63,6 @@ export function formatValue(
   return value ?? '';
 }
 
-export function formatNumber(value: number): string {
-  return value.toLocaleString(i18next.language, { maximumFractionDigits: 1 });
+export function formatNumber(value: number, digits = 1): string {
+  return value.toLocaleString(i18next.language, { maximumFractionDigits: digits });
 }

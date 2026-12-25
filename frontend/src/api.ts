@@ -357,6 +357,32 @@ export interface Schedule extends ScheduleInput {
   last_error: string | null;
 }
 
+export type Span = 'day' | 'week' | 'year';
+
+export interface CurveMoment {
+  at: string;
+  /** The average, or what a meter counted. Null: nothing is known. */
+  value: number | null;
+  low: number | null;
+  high: number | null;
+}
+
+/** What a device measured over time. */
+export interface Curve {
+  /** Lies in what is shown, like 2026-12-25. */
+  day: string;
+  /** Of a meter: how much was used, not what it reads. */
+  counted: boolean;
+  unit: string | null;
+  start: string;
+  end: string;
+  /** Minutes from one moment to the next. */
+  step: number;
+  moments: CurveMoment[];
+  /** The first record there is. */
+  since: string | null;
+}
+
 export interface PlaceInput {
   timezone: string;
   latitude: number | null;
@@ -546,6 +572,8 @@ export const api = {
   runSchedule: (id: number) =>
     request<{ error: string | null }>('POST', `/admin/schedules/${id}/run`),
   changePlace: (input: PlaceInput) => request<Place>('PUT', '/admin/place', input),
+  history: (device: number, span: Span, day: string | null) =>
+    request<Curve>('GET', `/devices/${device}/history?span=${span}${day ? `&day=${day}` : ''}`),
   backups: () => request<StoredBackup[]>('GET', '/admin/backups'),
   createBackup: (password: string, file_password: string) =>
     request<Blob>('POST', '/admin/backups', { password, file_password }),

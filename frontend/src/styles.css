@@ -1485,3 +1485,105 @@ details.card summary {
     flex-basis: 70%;
   }
 }
+
+.history {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.history .segments button {
+  min-height: 44px;
+}
+
+.history .segments [aria-pressed="false"] {
+  background: var(--card);
+  color: var(--text);
+  font-weight: 400;
+}
+
+.period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.period-step {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.readout {
+  min-height: 3em;
+}
+
+.diagram {
+  position: relative;
+  min-height: 220px;
+  color: var(--accent);
+  transition: opacity 0.2s;
+}
+
+.diagram svg {
+  display: block;
+}
+
+.diagram text {
+  fill: var(--quiet);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.diagram line {
+  stroke: var(--line);
+}
+
+.diagram .cross {
+  stroke: var(--quiet);
+}
+
+.diagram polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.diagram polygon {
+  fill: currentColor;
+  opacity: 0.15;
+}
+
+.diagram :is(.bar, circle) {
+  fill: currentColor;
+}
+
+.diagram .rest {
+  opacity: 0.5;
+}
+
+.diagram .spot {
+  stroke: var(--page);
+  stroke-width: 2;
+}
+
+.diagram-input {
+  position: absolute;
+  inset-block: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.diagram:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.history[aria-busy="true"] .diagram {
+  opacity: 0.5;
+}
