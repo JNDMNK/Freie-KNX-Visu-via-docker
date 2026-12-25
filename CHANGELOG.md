@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.2.0...v0.3.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add wall panels for the Gira G1 ([#12](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/12)) ([73f3f2b](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/73f3f2bda93cd5430902b1b5cb0e84559da99f23))
+
 ## [0.2.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 
