@@ -1,6 +1,7 @@
 # Weitere Systeme anbinden
 
-Ein Treiber verbindet KNX-Visu mit einem anderen System, zum Beispiel Modbus. KNX, MQTT und Home Assistant sind dabei.
+Ein Treiber verbindet KNX-Visu mit einem anderen System, zum Beispiel BACnet. KNX, MQTT, Home Assistant und
+Modbus sind dabei.
 Der Rest der App kennt nur neutrale Datenpunkte. Karte, Räume und Rechte funktionieren deshalb ohne Änderung weiter.
 
 ## Aufbau

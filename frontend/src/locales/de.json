@@ -159,7 +159,8 @@
     "sicherung": "Sicherung",
     "zeit": "Zeitschaltuhren",
     "mqtt": "MQTT",
-    "homeAssistant": "Home Assistant"
+    "homeAssistant": "Home Assistant",
+    "modbus": "Modbus"
   },
   "knx": {
     "title": "KNX-Verbindung",
@@ -524,7 +525,20 @@
     "ha_unreachable": "Unter dieser Adresse ist nichts erreichbar. Nimm die IP-Adresse, Namen mit .local gehen im Container nicht.",
     "ha_tls": "Die verschlüsselte Verbindung ist nicht möglich. Nimm im Heimnetz die Adresse mit http://",
     "ha_connection_lost": "Die Verbindung ist abgebrochen. Die App verbindet sich von selbst neu.",
-    "ha_failed": "Die Verbindung zu Home Assistant ist fehlgeschlagen."
+    "ha_failed": "Die Verbindung zu Home Assistant ist fehlgeschlagen.",
+    "modbus_host_invalid": "Bitte trage die IP-Adresse oder den Namen des Geräts ein, ohne http:// davor.",
+    "modbus_unreachable": "Unter dieser Adresse ist kein Modbus erreichbar. Prüfe die IP-Adresse und ob Modbus TCP am Gerät eingeschaltet ist.",
+    "modbus_no_answer": "Das Gerät antwortet nicht. Prüfe die Geräteadresse und ob Modbus TCP eingeschaltet ist.",
+    "modbus_connection_lost": "Das Gerät hat die Verbindung beendet. Vielleicht erlaubt es nur bestimmte Adressen oder wenige Verbindungen gleichzeitig.",
+    "modbus_other_server": "Unter dieser Adresse antwortet etwas anderes als Modbus. Prüfe Adresse und Port.",
+    "modbus_unit": "Unter dieser Geräteadresse antwortet gerade nichts. Ein Wechselrichter kann nachts ausgeschaltet sein.",
+    "modbus_refused": "Das Gerät kennt ein Register nicht. Prüfe die Nummern in der Liste unten.",
+    "modbus_no_sunspec": "Das Gerät antwortet, bietet aber keine Werte nach SunSpec an. Prüfe die Art des Geräts und die Geräteadresse.",
+    "modbus_no_janitza": "Das Gerät antwortet, hat aber eine andere Adressenliste. Lege seine Werte unten als Register an, am besten mit der Liste vom Gerät.",
+    "modbus_in_use": "Aus diesen Werten gibt es schon Geräte. Lösche sie zuerst unter „Räume und Geräte“.",
+    "modbus_too_many": "Mehr Geräte gehen nicht.",
+    "modbus_register_invalid": "Dieses Register gibt es nicht.",
+    "modbus_failed": "Die Modbus-Verbindung ist fehlgeschlagen."
   },
   "map": {
     "plans": "Grundrisse",
@@ -1145,5 +1159,86 @@
     "high": "Wert bei 100 %",
     "unit": "Einheit",
     "mired": "Das Gerät rechnet in Mired statt Kelvin"
+  },
+  "modbus": {
+    "title": "Modbus-Geräte",
+    "intro": "Hol Werte von Wechselrichtern und Stromzählern in die App. Sie liest nur und verstellt nichts am Gerät.",
+    "add": "Gerät hinzufügen",
+    "change": "{{name}} ändern",
+    "kind": "Art des Geräts",
+    "kinds": {
+      "sunspec": "Fronius oder anderer Wechselrichter mit SunSpec",
+      "janitza": "Janitza",
+      "other": "Anderes Gerät"
+    },
+    "kindHint": {
+      "sunspec": "Findet auch Batterie und Smart Meter dahinter. Am Wechselrichter muss Modbus TCP eingeschaltet sein.",
+      "janitza": "Findet Leistung, Energie, Spannung und Strom.",
+      "other": "Die Werte legst du danach als Register von Hand an."
+    },
+    "name": "Name",
+    "nameExample": {
+      "sunspec": "zum Beispiel Wechselrichter",
+      "janitza": "zum Beispiel Hauptzähler",
+      "other": "zum Beispiel Wärmepumpe"
+    },
+    "host": "IP-Adresse",
+    "port": "Port",
+    "unit": "Geräteadresse (Unit-ID)",
+    "state": {
+      "connecting": "Wird gefragt",
+      "connected": "Verbunden",
+      "disconnected": "Nicht verbunden"
+    },
+    "testOk": "Das Gerät ist erreichbar.",
+    "testValues_one": "Verbunden. {{count}} Wert gefunden.",
+    "testValues_other": "Verbunden. {{count}} Werte gefunden."
+  },
+  "modbusSearch": {
+    "title": "Werte auswählen",
+    "intro": "Fragt die Geräte, was sie messen. Bei der Netzleistung heißt Minus Einspeisung, bei der Batterie heißt Minus Laden.",
+    "start": "Werte suchen",
+    "none": "Die Geräte bieten gerade keine Werte an."
+  },
+  "modbusValue": {
+    "inverter_power": "Wechselrichterleistung",
+    "inverter_energy": "Ertrag gesamt",
+    "pv_power": "PV-Leistung",
+    "string_power": "PV-Leistung String {{number}}",
+    "battery_level": "Ladestand der Batterie",
+    "battery_power": "Batterieleistung",
+    "meter_power": "Netzleistung {{number}}",
+    "meter_import": "Netzbezug {{number}}",
+    "meter_export": "Einspeisung {{number}}",
+    "house_power": "Hausverbrauch",
+    "group_power": "{{device}} Leistung {{number}}",
+    "group_import": "{{device}} Bezug {{number}}",
+    "group_export": "{{device}} Abgabe {{number}}",
+    "voltage": "{{device}} Spannung L{{number}}",
+    "current": "{{device}} Strom L{{number}}",
+    "frequency": "{{device}} Frequenz"
+  },
+  "registers": {
+    "title": "Einzelne Register",
+    "intro": "Für alles, was die Suche nicht findet. Nummer, Typ und Einheit stehen in der Anleitung des Geräts. Gespeicherte Register fasst du unter „Räume und Geräte“ zu Geräten zusammen.",
+    "add": "Register anlegen",
+    "device": "Gerät",
+    "number": "Register",
+    "type": "Datentyp",
+    "numberHint": "Manche Anleitungen zählen ab 1, zum Beispiel die von Fronius. Trage dann eine Nummer weniger ein.",
+    "factor": "Faktor",
+    "factorHint": "Damit wird der Wert malgenommen: 0,001 macht aus Wh kWh.",
+    "more": "Weitere Einstellungen",
+    "function": "Registerart",
+    "functions": {
+      "3": "Holding Register (Funktion 3)",
+      "4": "Input Register (Funktion 4)"
+    },
+    "swapped": "Niederwertiges Wort zuerst",
+    "list": "Aus einer Adressenliste wählen",
+    "file": "Adressenliste (CSV)",
+    "fileHint": "Den Janitza UMG 800 fragst du am besten so ab: Lade die „DefaultList“ vom Gerät herunter und öffne sie hier.",
+    "fileEmpty": "In dieser Datei stehen keine Register.",
+    "search": "Nach Name oder Nummer suchen"
   }
 }

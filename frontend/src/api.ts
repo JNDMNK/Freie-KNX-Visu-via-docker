@@ -394,6 +394,55 @@ export interface MqttDatapoint extends MqttDatapointInput {
   id: number;
 }
 
+export const MODBUS_KINDS = ['sunspec', 'janitza', 'other'] as const;
+
+export interface ModbusConnectionInput {
+  name: string;
+  /** sunspec: inverters, for example from Fronius. */
+  kind: (typeof MODBUS_KINDS)[number];
+  host: string;
+  port: number;
+  unit: number;
+}
+
+export interface ModbusConnection extends ModbusConnectionInput {
+  id: string;
+  /** null: not asked yet. */
+  connected: boolean | null;
+  problem: string | null;
+}
+
+export const REGISTER_TYPES = [
+  'int16',
+  'uint16',
+  'int32',
+  'uint32',
+  'int64',
+  'uint64',
+  'float32',
+  'float64',
+] as const;
+
+export type RegisterType = (typeof REGISTER_TYPES)[number];
+
+export interface ModbusRegisterInput {
+  name: string;
+  /** The id of its connection. */
+  device: string;
+  unit: number;
+  function: 3 | 4;
+  register_number: number;
+  type: RegisterType;
+  /** The low word comes first. */
+  swapped: boolean;
+  factor: number;
+  measure: string;
+}
+
+export interface ModbusRegister extends ModbusRegisterInput {
+  id: number;
+}
+
 export type Suggestion = Pick<Device, 'kind' | 'name' | 'space_id' | 'slots'> & {
   source_id: string | null;
 };
@@ -631,6 +680,24 @@ export const api = {
   searchHomeAssistant: () => request<FoundDevice[]>('POST', '/admin/home-assistant/search'),
   takeHomeAssistant: (chosen: ChosenDevice[]) =>
     request<Device[]>('POST', '/admin/home-assistant/devices', chosen),
+  modbus: () => request<ModbusConnection[]>('GET', '/admin/modbus'),
+  addModbus: (input: ModbusConnectionInput) =>
+    request<void>('POST', '/admin/modbus/connections', input),
+  changeModbus: (id: string, input: ModbusConnectionInput) =>
+    request<void>('PUT', `/admin/modbus/connections/${id}`, input),
+  deleteModbus: (id: string) => request<void>('DELETE', `/admin/modbus/connections/${id}`),
+  /** How many values the device offers. */
+  testModbus: (input: ModbusConnectionInput) =>
+    request<number>('POST', '/admin/modbus/test', input),
+  searchModbus: () => request<FoundDevice[]>('POST', '/admin/modbus/search'),
+  takeModbus: (chosen: ChosenDevice[]) =>
+    request<Device[]>('POST', '/admin/modbus/devices', chosen),
+  modbusRegisters: () => request<ModbusRegister[]>('GET', '/admin/modbus/registers'),
+  addModbusRegister: (input: ModbusRegisterInput) =>
+    request<ModbusRegister>('POST', '/admin/modbus/registers', input),
+  changeModbusRegister: (id: number, input: ModbusRegisterInput) =>
+    request<ModbusRegister>('PUT', `/admin/modbus/registers/${id}`, input),
+  deleteModbusRegister: (id: number) => request<void>('DELETE', `/admin/modbus/registers/${id}`),
   mqttDatapoints: () => request<MqttDatapoint[]>('GET', '/admin/mqtt/datapoints'),
   addMqttDatapoint: (input: MqttDatapointInput) =>
     request<MqttDatapoint>('POST', '/admin/mqtt/datapoints', input),
