@@ -5,10 +5,11 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  wide?: boolean;
 }
 
 /** A window on large screens, a sheet from below on phones. */
-export function Dialog({ title, onClose, children }: Props) {
+export function Dialog({ title, onClose, children, wide = false }: Props) {
   const { t } = useTranslation();
   const element = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -19,7 +20,7 @@ export function Dialog({ title, onClose, children }: Props) {
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a dialog by itself
     <dialog
       ref={element}
-      className="sheet"
+      className={`sheet ${wide ? 'wide-sheet' : ''}`}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => event.target === element.current && element.current.close()}

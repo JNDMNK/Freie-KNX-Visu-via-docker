@@ -16,6 +16,7 @@ LARGER_BODIES = {
     "/api/admin/knx/import": 200_000_000,  # an ETS project
     "/api/admin/devices": 1_500_000,  # hundreds of accepted suggestions at once
 }
+MAX_IMAGE_BYTES = 30_000_000
 CSRF_HEADER = "x-knx-visu"
 
 APP_CSP = (
@@ -30,11 +31,20 @@ def _refuse(status: int, detail: str) -> Response:
     return JSONResponse({"detail": detail}, status_code=status)
 
 
+def _body_limit(path: str) -> int:
+    if path.startswith("/api/admin/plans/"):
+        if path.endswith("/image"):
+            return MAX_IMAGE_BYTES
+        if path.endswith("/draft"):
+            return 1_500_000  # all symbols of a plan
+    return LARGER_BODIES.get(path, MAX_BODY_BYTES)
+
+
 def _reject_unsafe(request: Request) -> Response | None:
     length = request.headers.get("content-length")
     if length is None and "transfer-encoding" in request.headers:
         return _refuse(411, "length_required")
-    limit = LARGER_BODIES.get(request.url.path, MAX_BODY_BYTES)
+    limit = _body_limit(request.url.path)
     if length is not None and (not length.isdigit() or int(length) > limit):
         return _refuse(413, "body_too_large")
 
@@ -57,5 +67,5 @@ async def guard(request: Request, call_next: Next) -> Response:
     # Panel URLs will carry a secret key, which must never leave in a Referer.
     response.headers["Referrer-Policy"] = "no-referrer"
     if path.startswith("/api/"):
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("Cache-Control", "no-store")
     return response

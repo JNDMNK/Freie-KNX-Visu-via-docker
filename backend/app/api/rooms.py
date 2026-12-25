@@ -9,11 +9,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 
 from ..deps import DbDep, get_admin
-from ..device_suggestions import suggest_devices
+from ..device_suggestions import match_slots, suggest_devices
 from ..devices import KINDS, check_slots
 from ..driver_setup import find_driver
 from ..knx_import import last_import, project_of
-from ..models import Datapoint, Device, DeviceBinding, DriverInstance, Space
+from ..models import Datapoint, Device, DeviceBinding, DriverInstance, FloorPlan, Space
 from .home import DeviceOut, SpaceOut, device_out, space_out
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(get_admin)])
@@ -146,7 +146,7 @@ def add_space(body: SpaceIn, db: DbDep) -> SpaceOut:
 
 @router.put("/spaces/order", status_code=204)
 def order_spaces(body: Order, db: DbDep) -> None:
-    _reorder(_spaces(db), body.ids)
+    reorder(_spaces(db), body.ids)
     db.commit()
 
 
@@ -168,12 +168,13 @@ def delete_space(space_id: int, db: DbDep) -> None:
     db.commit()
 
 
-def _reorder(items: Sequence[Space] | Sequence[Device], ids: list[int]) -> None:
+def reorder[T: (Space, Device, FloorPlan)](items: Sequence[T], ids: list[int]) -> None:
     """The given ones swap their places among themselves; all others stay where they are."""
     chosen = {item.id: item for item in items if item.id in ids}
     if len(chosen) != len(ids):
         raise HTTPException(422, "not_found")
-    order = [chosen[ids.pop(0)] if item.id in chosen else item for item in items]
+    queue = iter(ids)
+    order = [chosen[next(queue)] if item.id in chosen else item for item in items]
     for position, item in enumerate(order, start=1):
         item.position = position
 
@@ -217,7 +218,7 @@ def add_devices(body: list[DeviceIn], db: DbDep) -> list[DeviceOut]:
 
 @router.put("/devices/order", status_code=204)
 def order_devices(body: Order, db: DbDep) -> None:
-    _reorder(_devices(db), body.ids)
+    reorder(_devices(db), body.ids)
     db.commit()
 
 
@@ -252,3 +253,13 @@ def read_suggestions(db: DbDep) -> list[SuggestionOut]:
         known_sources={source for source in db.scalars(select(Device.source_id)) if source},
     )
     return [SuggestionOut.model_validate(vars(item)) for item in suggestions]
+
+
+@router.get("/suggestions/slots")
+def read_matching_slots(datapoint_id: int, kind: str, db: DbDep) -> dict[str, int]:
+    """Datapoints that by their name belong to the given one, for example its status."""
+    point = db.get(Datapoint, datapoint_id)
+    if point is None or kind not in KINDS:
+        raise HTTPException(404, "not_found")
+    others = db.scalars(select(Datapoint).where(Datapoint.driver_id == point.driver_id)).all()
+    return match_slots(point, others, kind)

@@ -1,7 +1,16 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    LargeBinary,
+    String,
+    Text,
+    TypeDecorator,
+    UniqueConstraint,
+)
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -181,3 +190,23 @@ class DeviceBinding(Base):
     datapoint_id: Mapped[int] = mapped_column(ForeignKey("datapoint.id"), index=True)
 
     device: Mapped[Device] = relationship(back_populates="bindings")
+
+
+class FloorPlan(Base):
+    """An image with symbols on it. Users see `published`, the editor changes `draft`."""
+
+    __tablename__ = "floor_plan"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    space_id: Mapped[int | None] = mapped_column(ForeignKey("space.id", ondelete="SET NULL"))
+    position: Mapped[int] = mapped_column(default=0)
+    # In the database, so one file holds everything a backup needs.
+    image: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    image_type: Mapped[str] = mapped_column(String(32))
+    image_hash: Mapped[str] = mapped_column(String(32))
+    width: Mapped[int]
+    height: Mapped[int]
+    # {"symbols": [...]}, checked by `plans.py`. Null: never published.
+    draft: Mapped[dict[str, Any]]
+    published: Mapped[dict[str, Any] | None]

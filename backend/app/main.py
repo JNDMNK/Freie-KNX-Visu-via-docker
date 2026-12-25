@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from . import update_check
-from .api import admin, auth, home, knx, knx_import, live, rooms
+from .api import admin, auth, home, knx, knx_import, live, plans, rooms
 from .config import Settings, load_settings
 from .db import make_engine, migrate
 from .deps import DbDep
@@ -84,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         live.router,
         home.router,
         rooms.router,
+        plans.router,
     ):
         app.include_router(router, prefix="/api")
     app.include_router(panel_router, prefix="/panel")
