@@ -155,13 +155,20 @@ def guess_use(address: ProjectAddress, role: str) -> tuple[bool, bool]:
 def _import_spaces(db: DbSession, before: Project, project: Project, plan: Plan) -> None:
     spaces = {space.source_id: space for space in db.scalars(select(Space)) if space.source_id}
     previous = {space.id: space for space in before.spaces}
+    last_position = max((space.position for space in spaces.values()), default=0)
     for item in project.spaces:  # parents come before their children
         space, old = spaces.get(item.id), previous.get(item.id)
         parent = spaces.get(item.parent) if item.parent else None
         if space is None:
             if old:
                 continue  # deleted in the app
-            space = Space(source_id=item.id, kind=item.type.lower(), name=item.name, parent=parent)
+            space = Space(
+                source_id=item.id,
+                kind=item.type.lower(),
+                name=item.name,
+                parent=parent,
+                position=last_position + len(plan.new_spaces) + 1,
+            )
             db.add(space)
             spaces[item.id] = space
             plan.new_spaces.append(item.name)

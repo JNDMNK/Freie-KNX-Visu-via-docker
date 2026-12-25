@@ -23,7 +23,7 @@ function sampleProject(target: string, password: string) {
 }
 
 test('sets up a KNX connection and switches a light', async ({ page }) => {
-  await signIn(page, 'KNX');
+  await signIn(page, 'verwaltung/knx');
   const connection = card(page, 'KNX-Verbindung');
   await connection.getByLabel('IP-Adresse des KNX-Geräts').fill('127.0.0.1');
   await connection.getByLabel('Port').fill('36799');
@@ -57,7 +57,7 @@ test('sets up a KNX connection and switches a light', async ({ page }) => {
 });
 
 test('imports a protected ETS project after a preview', async ({ page }, testInfo) => {
-  await signIn(page, 'KNX');
+  await signIn(page, 'verwaltung/knx');
   const upload = card(page, 'ETS-Projekt importieren');
   await upload
     .getByLabel('Datei')

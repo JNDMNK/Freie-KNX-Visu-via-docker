@@ -142,4 +142,42 @@ class Space(Base):
     kind: Mapped[str] = mapped_column(String(32))
     name: Mapped[str] = mapped_column(String(200))
 
+    position: Mapped[int] = mapped_column(default=0)
+    hidden: Mapped[bool] = mapped_column(default=False)
+
     parent: Mapped[Space | None] = relationship(remote_side="Space.id")
+
+
+class Device(Base):
+    """Something a person sees and operates. Tiles and map symbols only show it."""
+
+    __tablename__ = "device"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(200))
+    space_id: Mapped[int | None] = mapped_column(ForeignKey("space.id", ondelete="SET NULL"))
+    position: Mapped[int] = mapped_column(default=0)
+    favorite: Mapped[bool] = mapped_column(default=False)
+    hidden: Mapped[bool] = mapped_column(default=False)
+    confirm: Mapped[bool] = mapped_column(default=False)  # ask before every command
+    inverted: Mapped[bool] = mapped_column(default=False)  # for contacts that report 0 as open
+    # The ETS function it was suggested from, so it is not suggested twice.
+    source_id: Mapped[str | None] = mapped_column(String(100))
+
+    bindings: Mapped[list[DeviceBinding]] = relationship(
+        back_populates="device", cascade="all, delete-orphan"
+    )
+
+
+class DeviceBinding(Base):
+    __tablename__ = "device_binding"
+
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("device.id", ondelete="CASCADE"), primary_key=True
+    )
+    slot: Mapped[str] = mapped_column(String(32), primary_key=True)
+    # No cascade: a datapoint that a device uses cannot be deleted.
+    datapoint_id: Mapped[int] = mapped_column(ForeignKey("datapoint.id"), index=True)
+
+    device: Mapped[Device] = relationship(back_populates="bindings")

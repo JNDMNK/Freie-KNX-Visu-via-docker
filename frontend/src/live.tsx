@@ -43,6 +43,9 @@ export interface LiveState {
   online: boolean;
   drivers: DriverInfo[];
   datapoints: Datapoint[];
+  points: Map<number, Datapoint>;
+  /** Counts full updates, which the server also sends after datapoints changed. */
+  generation: number;
 }
 
 type ServerMessage =
@@ -66,7 +69,13 @@ interface Waiting {
 
 /** Keeps one connection open and mirrors what the server reports. It never guesses a value. */
 export class LiveClient {
-  private state: LiveState = { online: false, drivers: [], datapoints: [] };
+  private state: LiveState = {
+    online: false,
+    drivers: [],
+    datapoints: [],
+    points: new Map(),
+    generation: 0,
+  };
   private socket: WebSocket | null = null;
   private listeners = new Set<() => void>();
   private waiting = new Map<number, Waiting>();
@@ -128,7 +137,12 @@ export class LiveClient {
     switch (message.type) {
       case 'snapshot':
         this.failures = 0;
-        this.update({ online: true, drivers: message.drivers, datapoints: message.datapoints });
+        this.update({
+          online: true,
+          drivers: message.drivers,
+          datapoints: message.datapoints,
+          generation: this.state.generation + 1,
+        });
         break;
       case 'drivers':
         this.update({ drivers: message.drivers });
@@ -185,6 +199,9 @@ export class LiveClient {
 
   private update(change: Partial<LiveState>) {
     this.state = { ...this.state, ...change };
+    if (change.datapoints) {
+      this.state.points = new Map(change.datapoints.map((point) => [point.id, point]));
+    }
     for (const listener of this.listeners) listener();
   }
 }

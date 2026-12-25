@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from ..deps import DbDep, HubDep, get_admin
@@ -22,7 +23,7 @@ from ..drivers.knx import (
 )
 from ..drivers.knx_dpt import codec_for
 from ..live import LiveHub
-from ..models import Datapoint, DriverInstance
+from ..models import Datapoint, DeviceBinding, DriverInstance
 from ..secret_box import SecretBox
 
 router = APIRouter(prefix="/admin/knx", dependencies=[Depends(get_admin)])
@@ -301,5 +302,8 @@ async def change_datapoint(
 async def delete_datapoint(datapoint_id: int, request: Request, db: DbDep, hub: HubDep) -> None:
     async with request.app.state.driver_lock:
         instance = knx_instance(db)
+        used = select(DeviceBinding.datapoint_id).where(DeviceBinding.datapoint_id == datapoint_id)
+        if db.scalar(used.limit(1)):
+            raise HTTPException(409, "datapoint_in_use")
         instance.datapoints.remove(_find(instance, datapoint_id))
         publish(db, hub, instance)

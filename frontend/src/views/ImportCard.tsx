@@ -16,8 +16,9 @@ function Items({ title, items }: { title: string; items: string[] }) {
         {title} ({items.length})
       </summary>
       <ul>
-        {items.slice(0, SHOWN).map((item) => (
-          <li key={item}>{item}</li>
+        {items.slice(0, SHOWN).map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat and the list never moves
+          <li key={index}>{item}</li>
         ))}
         {items.length > SHOWN && <li>{t('common.more', { count: items.length - SHOWN })}</li>}
       </ul>
@@ -76,6 +77,7 @@ export function ImportCard({ onImported }: { onImported: () => void }) {
             )}
           />
           <Items title={t('import.missing')} items={lines(preview.missing)} />
+          <Items title={t('import.affected')} items={preview.affected} />
           <Items title={t('import.open')} items={lines(preview.open)} />
           <Items title={t('import.spaces')} items={preview.spaces} />
           <Items title={t('import.missingSpaces')} items={preview.missing_spaces} />
@@ -107,6 +109,12 @@ export function ImportCard({ onImported }: { onImported: () => void }) {
             <p className="hint">
               {t('import.last', { file: status.file_name, date: formatDate(status.imported_at) })}
             </p>
+          )}
+          {status && status.affected.length > 0 && (
+            <>
+              <Items title={t('import.affected')} items={status.affected} />
+              <p className="hint">{t('import.affectedHint')}</p>
+            </>
           )}
           <form className="fields" onSubmit={upload}>
             <label>

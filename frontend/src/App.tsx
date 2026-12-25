@@ -3,14 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { api, type SessionState } from './api';
 import { ErrorText } from './errors';
 import { LiveProvider, useLive } from './live';
+import { useRoute } from './route';
 import { AccountForm } from './views/AccountForm';
-import { ImportCard } from './views/ImportCard';
-import { KnxCard } from './views/KnxCard';
-import { KnxDatapointsCard } from './views/KnxDatapointsCard';
-import { MonitorCard } from './views/MonitorCard';
-import { PanelTestCard } from './views/PanelTestCard';
-import { SimulatorCard } from './views/SimulatorCard';
-import { UpdateCard } from './views/UpdateCard';
+import { AdminPage } from './views/AdminPage';
+import { HomePage } from './views/HomePage';
 
 // AGPL section 13: everyone who uses the app over the network gets the source.
 const SOURCE_URL = 'https://github.com/JNDMNK/Freie-KNX-Visu-via-docker';
@@ -54,7 +50,7 @@ export function App() {
   } else if (state?.user) {
     content = (
       <LiveProvider onSignedOut={() => void load()}>
-        <Home user={state.user} onLogout={() => void logout()} />
+        <Main user={state.user} onLogout={() => void logout()} />
       </LiveProvider>
     );
   } else if (state) {
@@ -80,68 +76,33 @@ interface HomeProps {
   onLogout: () => void;
 }
 
-const TABS = ['knx', 'simulator', 'system'] as const;
-type Tab = (typeof TABS)[number];
-
-function Home({ user, onLogout }: HomeProps) {
+function Main({ user, onLogout }: HomeProps) {
   const { t } = useTranslation();
   const { online } = useLive();
+  const [page, detail] = useRoute();
+  const isAdmin = user.role === 'admin';
+  const inAdmin = isAdmin && page === 'verwaltung';
   return (
     <>
       <header>
-        <h1>{t('home.greeting', { name: user.username })}</h1>
-        <button type="button" className="quiet" onClick={onLogout}>
-          {t('home.logout')}
-        </button>
+        <h1>{inAdmin ? t('home.admin') : t('home.greeting', { name: user.username })}</h1>
+        <div className="actions">
+          {isAdmin && (
+            <a className="button" href={inAdmin ? '#/' : '#/verwaltung/knx'}>
+              {t(inAdmin ? 'home.title' : 'home.admin')}
+            </a>
+          )}
+          <button type="button" className="quiet" onClick={onLogout}>
+            {t('home.logout')}
+          </button>
+        </div>
       </header>
       {!online && <p className="notice offline">{t('live.offline')}</p>}
-      {user.role === 'admin' ? (
-        <Admin />
+      {inAdmin ? (
+        <AdminPage tab={detail} />
       ) : (
-        <main className="cards">
-          <p>{t('home.noRights')}</p>
-        </main>
+        <HomePage room={page === 'raum' ? detail : undefined} isAdmin={isAdmin} />
       )}
-    </>
-  );
-}
-
-function Admin() {
-  const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('knx');
-  const [imports, setImports] = useState(0);
-  return (
-    <>
-      <nav aria-label={t('tabs.label')}>
-        {TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="quiet"
-            aria-current={tab === name ? 'page' : undefined}
-            onClick={() => setTab(name)}
-          >
-            {t(`tabs.${name}`)}
-          </button>
-        ))}
-      </nav>
-      <main className="cards">
-        {tab === 'knx' && (
-          <>
-            <KnxCard />
-            <ImportCard onImported={() => setImports((count) => count + 1)} />
-            <KnxDatapointsCard version={imports} />
-            <MonitorCard />
-          </>
-        )}
-        {tab === 'simulator' && <SimulatorCard />}
-        {tab === 'system' && (
-          <>
-            <PanelTestCard />
-            <UpdateCard />
-          </>
-        )}
-      </main>
     </>
   );
 }

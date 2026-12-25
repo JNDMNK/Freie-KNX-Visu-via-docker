@@ -25,13 +25,17 @@ Setup must work without programming knowledge and without editing configuration 
   - `secret_box.py`: encrypts credentials. They go into `DriverInstance.secrets`, never to the browser or a log.
   - `api/knx.py`: KNX setup, search, connection test, bus monitor and datapoints.
   - `live.py`: the hub with all readings. Memory only, event loop only. Only drivers change a reading.
+  - `devices.py`: the kinds of devices and which datapoints each takes. `device_suggestions.py` guesses
+    devices from an ETS project or from names, the admin confirms.
+  - `api/home.py`: rooms and devices to show. `api/rooms.py`: managing them.
   - `access.py`: which datapoints a user may see and operate. Nothing else decides this.
   - `api/live.py`: WebSocket `/api/live`. Values out, commands in, session checked again on every
     command and heartbeat.
   - `panel/`: server-rendered pages for old wall panels, separate from React.
   - `knx_project.py`: reads uploads, starts the importer for `.knxproj`. `knx_import.py`: compares and takes over.
 - `importer/`: separate GPL-2.0-only program for `.knxproj`, see its README. The only contact is its JSON output.
-- `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection. Floor plan editor will use SVG.
+- `frontend/`: React, TypeScript, Vite. `src/live.tsx` holds the live connection,
+  `src/home.ts` decides what a device shows and sends, `src/command.ts` tracks a pending command. Floor plan editor will use SVG.
 - `/data`: database and backups. Nothing else is persistent.
 
 Rules that every milestone must keep:

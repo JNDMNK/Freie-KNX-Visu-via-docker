@@ -3,8 +3,8 @@ import { row, signIn } from './session';
 
 test('two browsers show the same live status', async ({ page, browser }) => {
   const second = await (await browser.newContext()).newPage();
-  await signIn(page, 'Simulator');
-  await signIn(second, 'Simulator');
+  await signIn(page, 'verwaltung/simulator');
+  await signIn(second, 'verwaltung/simulator');
   const pages = [page, second];
 
   await page.getByLabel('Simulator einschalten').click();

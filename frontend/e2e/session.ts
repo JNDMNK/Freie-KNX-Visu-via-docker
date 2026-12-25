@@ -1,12 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Signs in as the admin from `setup.spec.ts` and opens one of the admin pages. */
-export async function signIn(page: Page, tab: 'KNX' | 'Simulator' | 'System') {
-  await page.goto('/');
+/** Signs in as the admin from `setup.spec.ts` and opens a page, for example `verwaltung/knx`. */
+export async function signIn(page: Page, path: string) {
+  await page.goto(`/#/${path}`);
   await page.getByLabel('Benutzername').fill('Jan');
   await page.getByLabel('Passwort').fill('ein langer Testsatz');
   await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: tab }).click();
 }
 
 export const row = (page: Page, name: string) =>

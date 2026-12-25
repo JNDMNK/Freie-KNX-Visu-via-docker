@@ -14,6 +14,7 @@ LARGER_BODIES = {
     "/api/admin/knx": 1_500_000,
     "/api/admin/knx/test": 1_500_000,
     "/api/admin/knx/import": 200_000_000,  # an ETS project
+    "/api/admin/devices": 1_500_000,  # hundreds of accepted suggestions at once
 }
 CSRF_HEADER = "x-knx-visu"
 
