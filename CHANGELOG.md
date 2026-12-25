@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.8.0...v0.9.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add devices from Home Assistant ([#23](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/23)) ([113288d](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/113288d0e818e27fe71c0d0c60fb6c40d524a10e))
+
 ## [0.8.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.7.0...v0.8.0) (2026-12-25)
 
 
