@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.5.0...v0.6.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add schedules by time and sun ([#18](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/18)) ([5878d58](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/5878d580387f005368dc8aec6c6ad49b41580726))
+
 ## [0.5.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.4.0...v0.5.0) (2026-12-25)
 
 
