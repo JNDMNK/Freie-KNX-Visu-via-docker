@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.6.0...v0.7.0) (2026-12-25)
+
+
+### Neue Funktionen
+
+* add history and diagrams for measured values ([#19](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/issues/19)) ([2fe48bd](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/commit/2fe48bdff08e1bae07ef37b6021833643be3695a))
+
 ## [0.6.0](https://github.com/JNDMNK/Freie-KNX-Visu-via-docker/compare/v0.5.0...v0.6.0) (2026-12-25)
 
 
