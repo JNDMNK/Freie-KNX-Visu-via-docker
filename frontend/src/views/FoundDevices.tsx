@@ -20,7 +20,7 @@ export function FoundDevices({
   search,
   take,
 }: {
-  texts: 'mqttSearch' | 'homeAssistantSearch';
+  texts: 'mqttSearch' | 'homeAssistantSearch' | 'modbusSearch';
   search: () => Promise<FoundDevice[]>;
   take: (chosen: ChosenDevice[]) => Promise<void>;
 }) {

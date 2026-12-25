@@ -30,6 +30,8 @@ export default defineConfig({
     { command: 'cd ../backend && exec uv run python -m tests.fake_broker 18830' },
     // Home Assistant with devices.
     { command: 'cd ../backend && exec uv run python -m tests.fake_home_assistant 18123' },
+    // An inverter and a grid analyser with Modbus.
+    { command: 'cd ../backend && exec uv run python -m tests.fake_modbus 15020' },
   ],
   projects: [
     { name: 'setup', testMatch: 'setup.spec.ts', use: devices['Desktop Chrome'] },
@@ -91,6 +93,12 @@ export default defineConfig({
       name: 'home-assistant',
       testMatch: 'home-assistant.spec.ts',
       dependencies: ['mqtt'],
+      use: devices['Desktop Chrome'],
+    },
+    {
+      name: 'modbus',
+      testMatch: 'modbus.spec.ts',
+      dependencies: ['home-assistant'],
       use: devices['Desktop Chrome'],
     },
     {

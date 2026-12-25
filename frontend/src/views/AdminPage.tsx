@@ -12,6 +12,7 @@ import { HomeAssistantPage } from './HomeAssistantPage';
 import { ImportCard } from './ImportCard';
 import { KnxCard } from './KnxCard';
 import { KnxDatapointsCard } from './KnxDatapointsCard';
+import { ModbusPage } from './ModbusPage';
 import { MonitorCard } from './MonitorCard';
 import { MqttPage } from './MqttPage';
 import { PanelsCard } from './PanelsCard';
@@ -31,6 +32,7 @@ const TABS = [
   'knx',
   'mqtt',
   'homeAssistant',
+  'modbus',
   'raeume',
   'grundrisse',
   'zeit',
@@ -99,6 +101,7 @@ export function AdminPage({ tab = 'einrichtung', item, username, onSignedOut }: 
         )}
         {tab === 'mqtt' && <MqttPage />}
         {tab === 'homeAssistant' && <HomeAssistantPage />}
+        {tab === 'modbus' && <ModbusPage />}
         {tab === 'raeume' && <RoomSetup />}
         {tab === 'grundrisse' && <PlanSetup id={item} />}
         {tab === 'zeit' && <SchedulesPage />}
