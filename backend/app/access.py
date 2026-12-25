@@ -50,14 +50,18 @@ class Content:
     plans: list[tuple[FloorPlan, list[Symbol]]]
 
 
-def load_house(db: DbSession) -> House:
+def load_house(db: DbSession, datapoint_id: int | None = None) -> House:
+    """With a datapoint: only the devices that use it."""
+    devices = (
+        select(Device)
+        .options(selectinload(Device.bindings).joinedload(DeviceBinding.datapoint))
+        .order_by(Device.position, Device.id)
+    )
+    if datapoint_id is not None:
+        devices = devices.where(Device.bindings.any(DeviceBinding.datapoint_id == datapoint_id))
     return House(
         db.scalars(select(Space).order_by(Space.position, Space.id)).all(),
-        db.scalars(
-            select(Device)
-            .options(selectinload(Device.bindings).joinedload(DeviceBinding.datapoint))
-            .order_by(Device.position, Device.id)
-        ).all(),
+        db.scalars(devices).all(),
     )
 
 
@@ -148,17 +152,19 @@ def usable_slots(device: Device, operate: bool) -> dict[str, int]:
     }
 
 
-def access_for(db: DbSession, user: User) -> Access:
-    """All views of a user together."""
+def access_for(db: DbSession, user: User, datapoint_id: int | None = None) -> Access:
+    """All views of a user together. With a datapoint the answer is quick, but only right for it."""
     if user.role == "admin":
         return Access(everything=True)
-    return access_to(db, views_of(db, user))
+    return access_to(db, views_of(db, user), datapoint_id)
 
 
-def access_to(db: DbSession, views: Sequence[tuple[View, bool]]) -> Access:
+def access_to(
+    db: DbSession, views: Sequence[tuple[View, bool]], datapoint_id: int | None = None
+) -> Access:
     if not views:
         return Access()
-    house = load_house(db)
+    house = load_house(db, datapoint_id)
     view: set[int] = set()
     operate: set[int] = set()
     fixed: dict[int, set[Value]] = {}
