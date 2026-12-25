@@ -9,13 +9,14 @@ from sqlalchemy.orm import Session as DbSession
 from starlette.concurrency import run_in_threadpool
 
 from ..access import can_see_plan
-from ..deps import DbDep, get_admin, get_user
+from ..deps import DbDep, announce_change, get_admin, get_user
 from ..models import Device, FloorPlan, Space, User
 from ..plans import (
     BadImage,
     Layout,
     Picture,
     Visible,
+    drop_symbols,
     read_picture,
     set_picture,
     symbols_of,
@@ -24,7 +25,9 @@ from .home import PlanOut, plan_out
 from .rooms import Name, Order, reorder
 
 router = APIRouter()
-admin = APIRouter(prefix="/admin/plans", dependencies=[Depends(get_admin)])
+admin = APIRouter(
+    prefix="/admin/plans", dependencies=[Depends(get_admin), Depends(announce_change)]
+)
 
 
 class PlanIn(BaseModel):
@@ -69,7 +72,7 @@ def read_image(
     plan_id: int, request: Request, db: DbDep, user: Annotated[User, Depends(get_user)]
 ) -> Response:
     plan = _get(db, plan_id)
-    if not can_see_plan(user, plan):
+    if not can_see_plan(db, user, plan):
         raise HTTPException(404, "not_found")
     # The browser may keep the picture but asks every time, so a withdrawn right counts at once.
     etag = f'"{plan.image_hash}"'
@@ -158,7 +161,9 @@ def discard(plan_id: int, db: DbDep) -> AdminPlanOut:
 
 @admin.delete("/{plan_id}", status_code=204)
 def delete_plan(plan_id: int, db: DbDep) -> None:
-    db.delete(_get(db, plan_id))
+    plan = _get(db, plan_id)
+    drop_symbols(db, "plan_id", plan_id)
+    db.delete(plan)
     db.commit()
 
 

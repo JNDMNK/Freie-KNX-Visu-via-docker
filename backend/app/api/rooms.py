@@ -8,15 +8,16 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 
-from ..deps import DbDep, get_admin
+from ..deps import DbDep, announce_change, get_admin
 from ..device_suggestions import match_slots, suggest_devices
 from ..devices import KINDS, check_slots
 from ..driver_setup import find_driver
 from ..knx_import import last_import, project_of
-from ..models import Datapoint, Device, DeviceBinding, DriverInstance, FloorPlan, Space
+from ..models import Datapoint, Device, DeviceBinding, DriverInstance, FloorPlan, Space, View
+from ..plans import drop_symbols
 from .home import DeviceOut, SpaceOut, device_out, space_out
 
-router = APIRouter(prefix="/admin", dependencies=[Depends(get_admin)])
+router = APIRouter(prefix="/admin", dependencies=[Depends(get_admin), Depends(announce_change)])
 
 type Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -164,11 +165,12 @@ def delete_space(space_id: int, db: DbDep) -> None:
     space = _get(db, Space, space_id)
     if db.scalar(select(Space.id).where(Space.parent_id == space_id).limit(1)):
         raise HTTPException(409, "space_not_empty")
+    drop_symbols(db, "space_id", space_id)
     db.delete(space)
     db.commit()
 
 
-def reorder[T: (Space, Device, FloorPlan)](items: Sequence[T], ids: list[int]) -> None:
+def reorder[T: (Space, Device, FloorPlan, View)](items: Sequence[T], ids: list[int]) -> None:
     """The given ones swap their places among themselves; all others stay where they are."""
     chosen = {item.id: item for item in items if item.id in ids}
     if len(chosen) != len(ids):
@@ -232,7 +234,9 @@ def change_device(device_id: int, body: DeviceIn, db: DbDep) -> DeviceOut:
 
 @router.delete("/devices/{device_id}", status_code=204)
 def delete_device(device_id: int, db: DbDep) -> None:
-    db.delete(_get(db, Device, device_id))
+    device = _get(db, Device, device_id)
+    drop_symbols(db, "device_id", device_id)
+    db.delete(device)
     db.commit()
 
 

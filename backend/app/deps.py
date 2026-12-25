@@ -1,6 +1,6 @@
 """Shared request dependencies. Every protected route goes through one of these."""
 
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
@@ -66,6 +66,13 @@ def get_admin(user: Annotated[User, Depends(get_user)]) -> User:
     if user.role != "admin":
         raise HTTPException(403, "admin_required")
     return user
+
+
+async def announce_change(request: Request, hub: HubDep) -> AsyncIterator[None]:
+    """For routers that change rooms, devices, views or rights. Failed requests raise past this."""
+    yield
+    if request.method != "GET" and not request.url.path.endswith("/draft"):
+        hub.structure_changed()
 
 
 def require_local(client: ClientDep) -> None:

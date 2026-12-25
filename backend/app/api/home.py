@@ -1,12 +1,11 @@
 """The house as the signed-in user may see it. Live values come over the WebSocket."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy import select
+from pydantic import BaseModel, ConfigDict, Field
 
-from ..access import visible_home, visible_plans
+from ..access import content_of, load_house, usable_slots, views_of
 from ..deps import DbDep, get_user
 from ..devices import KINDS
 from ..models import Device, FloorPlan, Space, User
@@ -46,17 +45,48 @@ class PlanOut(BaseModel):
     symbols: list[Symbol]
 
 
+class ScreenSettings(BaseModel):
+    """How a view looks on one class of devices."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # The page to begin with, as in the address of the app. None: as set for the whole view.
+    start: str | None = Field(
+        default=None, pattern=r"^(raeume|karte|raum/[0-9]{1,9}|karte/[0-9]{1,9})$"
+    )
+    tiles: Literal["small", "medium", "large"] = "medium"
+    hidden: list[Literal["overview", "favorites", "rooms"]] = Field(default=[], max_length=3)
+
+
+class ViewSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["both", "rooms", "map"] = "both"
+    start: Literal["raeume", "karte"] = "raeume"
+    pc: ScreenSettings = ScreenSettings()
+    tablet: ScreenSettings = ScreenSettings()
+    phone: ScreenSettings = ScreenSettings()
+
+
+class ViewName(BaseModel):
+    id: int
+    name: str
+
+
 class Home(BaseModel):
-    spaces: list[SpaceOut]
-    devices: list[DeviceOut]
-    plans: list[PlanOut]
+    view: int | None
+    views: list[ViewName]
+    settings: ViewSettings
+    spaces: list[SpaceOut] = []
+    devices: list[DeviceOut] = []
+    plans: list[PlanOut] = []
 
 
 def space_out(space: Space) -> SpaceOut:
     return SpaceOut.model_validate(space, from_attributes=True)
 
 
-def device_out(device: Device) -> DeviceOut:
+def device_out(device: Device, operate: bool = True) -> DeviceOut:
     return DeviceOut(
         id=device.id,
         kind=device.kind,
@@ -67,7 +97,7 @@ def device_out(device: Device) -> DeviceOut:
         hidden=device.hidden,
         confirm=device.confirm,
         inverted=device.inverted,
-        slots={binding.slot: binding.datapoint_id for binding in device.bindings},
+        slots=usable_slots(device, operate),
     )
 
 
@@ -84,16 +114,20 @@ def plan_out(plan: FloorPlan, symbols: list[Symbol]) -> PlanOut:
 
 
 @router.get("/home")
-def read_home(db: DbDep, user: Annotated[User, Depends(get_user)]) -> Home:
-    spaces = db.scalars(select(Space).order_by(Space.position, Space.id)).all()
-    devices = db.scalars(select(Device).order_by(Device.position, Device.id)).all()
-    shown_spaces, shown_devices = visible_home(user, spaces, devices)
-    plans = db.scalars(select(FloorPlan).order_by(FloorPlan.position, FloorPlan.id)).all()
+def read_home(db: DbDep, user: Annotated[User, Depends(get_user)], view: int | None = None) -> Home:
+    """One view. Without a choice, or if it is gone: everything for admins, else the first one."""
+    views = views_of(db, user)
+    chosen, operate = next((item for item in views if item[0].id == view), (None, True))
+    if chosen is None and user.role != "admin":
+        if not views:
+            return Home(view=None, views=[], settings=ViewSettings())
+        chosen, operate = views[0]
+    content = content_of(db, load_house(db), chosen)
     return Home(
-        spaces=[space_out(space) for space in shown_spaces],
-        devices=[device_out(device) for device in shown_devices],
-        plans=[
-            plan_out(plan, symbols)
-            for plan, symbols in visible_plans(user, plans, shown_spaces, shown_devices)
-        ],
+        view=chosen.id if chosen else None,
+        views=[ViewName(id=item.id, name=item.name) for item, _ in views],
+        settings=ViewSettings.model_validate(chosen.settings if chosen else {}),
+        spaces=[space_out(space) for space in content.spaces],
+        devices=[device_out(device, operate) for device in content.devices],
+        plans=[plan_out(plan, symbols) for plan, symbols in content.plans],
     )

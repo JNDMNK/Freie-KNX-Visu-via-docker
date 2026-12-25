@@ -238,7 +238,8 @@ def test_others_see_and_change_nothing(
     guest = make_client()
     assert guest.get("/api/home").status_code == 401
     guest.post("/api/login", json={"username": "Gast", "password": PASSWORD})
-    assert guest.get("/api/home").json() == {"spaces": [], "devices": [], "plans": []}
+    home = guest.get("/api/home").json()
+    assert [home[name] for name in ("views", "spaces", "devices", "plans")] == [[]] * 4
     for method, path in (
         ("GET", "rooms"),
         ("GET", "suggestions"),

@@ -13,6 +13,8 @@ from typing import Annotated, Any, Literal, Self
 
 from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session as DbSession
 
 from .models import FloorPlan
 
@@ -101,6 +103,17 @@ class Layout(BaseModel):
 
 def symbols_of(layout: dict[str, Any] | None) -> list[Symbol]:
     return Layout.model_validate(layout or {}).symbols
+
+
+def drop_symbols(db: DbSession, target: str, target_id: int) -> None:
+    """Removes the symbols of something that is being deleted: SQLite may give its id away again."""
+
+    def without(layout: dict[str, Any]) -> dict[str, Any]:
+        return {"symbols": [item for item in layout["symbols"] if item[target] != target_id]}
+
+    for plan in db.scalars(select(FloorPlan)):
+        plan.draft = without(plan.draft)
+        plan.published = plan.published and without(plan.published)
 
 
 @dataclass(frozen=True)
